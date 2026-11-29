@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -31,6 +32,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<number, string>>({});
+  const bonus = useBonusStatus();
   const [kind, setKind] = useState<Kind>('web');
   const [state, setState] = useState('All');
 
@@ -120,6 +122,11 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <strong>Credits: {balance === null ? '…' : balance}</strong>
                 <span className="sm-side-hint" style={{ margin: 0 }}>1 credit = $1 USD. Credits do not reset each month.</span>
+                {bonus.eligible && bonus.bonuses.length > 0 && (
+                  <span className="sm-side-hint" style={{ margin: 0, flexBasis: '100%' }}>
+                    Welcome offer: {offerText(bonus.bonuses)} on your first purchase{bonus.expiresAt ? `, if you buy within ${timeLeft(bonus.expiresAt)}` : ''}.
+                  </span>
+                )}
                 <Link to="/buy-credits" className="sm-btn sm-btn-primary" style={{ marginLeft: 'auto' }}>
                   Buy credits
                 </Link>
