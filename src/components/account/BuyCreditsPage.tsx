@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { AccountShell } from './AccountShell';
 import { AUTO_CHECKOUT, CREDIT_PACKS, SUPPORT_EMAIL, formatZar } from '@/data/creditPacks';
+import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
 
 interface Claim {
   id: number;
@@ -37,6 +38,8 @@ export default function BuyCreditsPage() {
   const [claims, setClaims] = useState<Claim[]>([]);
 
   const pack = CREDIT_PACKS.find((p) => p.credits === credits)!;
+  const bonus = useBonusStatus();
+  const bonusFor = (n: number) => (bonus.eligible ? bonus.bonuses.find((b) => b.credits_bought === n)?.bonus : undefined);
 
   const loadClaims = useCallback(async () => {
     const { data } = await supabase
@@ -82,7 +85,11 @@ export default function BuyCreditsPage() {
         const ctx = (error as { context?: Response }).context;
         const status = ctx?.status;
         let code = '';
-        try { code = (await ctx?.json())?.error ?? ''; } catch { /* no body */ }
+        try {
+          const body = await ctx?.json();
+          code = body?.error ?? '';
+          if (body?.detail) code += ` (${body.detail})`;
+        } catch { /* no body */ }
         why = code || (status === 404 ? 'function_not_deployed' : status ? `http_${status}` : error.name || 'network_error');
       } else {
         why = 'no_redirect_url';
@@ -147,6 +154,16 @@ export default function BuyCreditsPage() {
           </p>
         )}
 
+        {bonus.eligible && bonus.bonuses.length > 0 && (
+          <div className="sm-card" style={{ margin: '12px 0' }} role="status">
+            <strong>Welcome offer: free bonus credits on your first purchase</strong>
+            <p className="sm-field-hint" style={{ margin: '6px 0 0' }}>
+              {offerText(bonus.bonuses)}. Applies to your first purchase only, made within 24 hours of signing up.
+              {bonus.expiresAt && <> Time left: <strong>{timeLeft(bonus.expiresAt)}</strong>.</>}
+            </p>
+          </div>
+        )}
+
         <div className="sm-field" role="radiogroup" aria-label="Credit pack">
           {CREDIT_PACKS.map((p) => (
             <label key={p.credits} className="sm-check" style={{ cursor: 'pointer' }}>
@@ -158,6 +175,7 @@ export default function BuyCreditsPage() {
               />
               <span className="sm-check-text">
                 <strong>{p.credits} credits</strong> for ${p.usd} USD
+                {bonusFor(p.credits) !== undefined && <strong> + {bonusFor(p.credits)} free bonus credits</strong>}
               </span>
             </label>
           ))}
