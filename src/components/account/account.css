@@ -588,3 +588,13 @@
     top: 200px;
   }
 }
+
+
+/* Opportunities page: title and tabs on the left, credits at the top right */
+.sm-hub-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
+.sm-hub-bar-left { min-width: 0; flex: 1 1 320px; }
+.sm-credits { flex: 0 1 300px; margin-left: auto; display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--sm-line); border-radius: 12px; background: #fff; text-align: left; }
+.sm-credits-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sm-credits-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b6560; }
+.sm-credits-num { display: block; font-size: 28px; line-height: 1.1; }
+@media (max-width: 640px) { .sm-credits { flex: 1 1 100%; margin-left: 0; } }
