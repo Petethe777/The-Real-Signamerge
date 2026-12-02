@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { AccountShell } from './AccountShell';
@@ -24,7 +24,11 @@ const CLAIM_ERRORS: Record<string, string> = {
 export default function BuyCreditsPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState<string | null>(null);
-  const [credits, setCredits] = useState(CREDIT_PACKS[1].credits);
+  // /buy-credits?pack=100 opens with that pack already selected (only sets the starting choice).
+  const [credits, setCredits] = useState(() => {
+    const wanted = Number(new URLSearchParams(window.location.search).get('pack'));
+    return CREDIT_PACKS.some((p) => p.credits === wanted) ? wanted : CREDIT_PACKS[1].credits;
+  });
   const [agreed, setAgreed] = useState(false);
   const [manual, setManual] = useState(false);       // automatic checkout unavailable: use the static Yoco link
   const [starting, setStarting] = useState(false);
@@ -112,7 +116,7 @@ export default function BuyCreditsPage() {
     });
   }, [navigate, loadClaims]);
 
-  const submitClaim = async (e: React.FormEvent) => {
+  const submitClaim = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setMessage(null);
