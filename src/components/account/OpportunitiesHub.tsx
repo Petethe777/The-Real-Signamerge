@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
-import { Link } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Lock, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { OPPORTUNITIES } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
@@ -35,6 +35,15 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const bonus = useBonusStatus();
   const [kind, setKind] = useState<Kind>('web');
   const [state, setState] = useState('All');
+  const navigate = useNavigate();
+  const [webQuery, setWebQuery] = useState('');
+
+  /** Hands the typed text to the search page, which runs the Exa search. Nothing is counted here. */
+  const goSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const q = webQuery.trim();
+    navigate(q.length >= 3 ? `/discover?q=${encodeURIComponent(q)}` : '/discover');
+  };
 
   const loadAll = useCallback(async () => {
     const [w, p, u] = await Promise.all([
@@ -127,11 +136,31 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                     Welcome offer: {offerText(bonus.bonuses)} on your first purchase{bonus.expiresAt ? `, if you buy within ${timeLeft(bonus.expiresAt)}` : ''}.
                   </span>
                 )}
-                <Link to="/buy-credits" className="sm-btn sm-btn-primary" style={{ marginLeft: 'auto' }}>
-                  Buy credits
-                </Link>
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Link to="/discover" className="sm-btn sm-btn-ghost">Search for more</Link>
+                  <Link to="/buy-credits" className="sm-btn sm-btn-primary">Buy credits</Link>
+                </div>
               </div>
             </div>
+            <form className="sm-card" onSubmit={goSearch} role="search" aria-label="Search the web for more opportunities" style={{ marginBottom: 12, display: 'grid', gap: 8 }}>
+              <label htmlFor="web-search" className="sm-side-label" style={{ margin: 0 }}>Can't find a fit? Search the web for more</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input
+                  id="web-search"
+                  className="sm-input"
+                  style={{ flex: '1 1 220px', minWidth: 0 }}
+                  value={webQuery}
+                  maxLength={120}
+                  onChange={(e) => setWebQuery(e.target.value)}
+                  placeholder="What do you sell? e.g. wholesale sneakers"
+                />
+                <button type="submit" className="sm-btn sm-btn-primary">
+                  <Search size={16} aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-3px' }} />
+                  Search
+                </button>
+              </div>
+              <span className="sm-side-hint" style={{ margin: 0 }}>Finds recent posts from businesses outside this list. Your saved opportunities below stay as they are.</span>
+            </form>
             <p className="sm-main-label">{shown.length} opportunities</p>
             <ol className="sm-results" style={{ minHeight: 0 }}>
               {shown.map((o) => {
