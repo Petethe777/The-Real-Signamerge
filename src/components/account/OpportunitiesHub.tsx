@@ -17,9 +17,9 @@ interface Contact {
   links: { label: string; url: string }[] | null;
 }
 
-type Kind = 'web' | 'ecommerce';
+type Kind = 'web' | 'ecommerce' | 'realestate';
 const usd = (n: number) => `$${n}`; // 1 credit = 1 USD
-const KIND_LABEL: Record<Kind, string> = { web: 'Web development', ecommerce: 'E-commerce' };
+const KIND_LABEL: Record<Kind, string> = { web: 'Web development', ecommerce: 'E-commerce', realestate: 'Real estate' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 const initials = (name: string) =>
@@ -90,7 +90,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
           <div className="sm-hub-bar-left">
             <h1 className="sm-main-title" style={{ margin: 0 }}>Opportunities</h1>
             <div className="sm-examples" role="tablist">
-              {(['web', 'ecommerce'] as Kind[]).map((k) => (
+              {(['web', 'realestate', 'ecommerce'] as Kind[]).map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -161,6 +161,11 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                       <span>{o.eligibility}</span>
                       {o.value && <span>{o.value}</span>}
                     </div>
+                    {o.why && (
+                      <div className="sm-card-meta">
+                        <span><strong>Why it fits:</strong> {o.why}</span>
+                      </div>
+                    )}
 
                     <div className="sm-contact">
                       {c ? (
