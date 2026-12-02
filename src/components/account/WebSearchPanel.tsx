@@ -152,32 +152,35 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
 
   return (
     <section aria-label="Search the web for more opportunities" style={{ marginBottom: 16 }}>
-      <form className="sm-card" onSubmit={search} role="search" style={{ display: 'grid', gap: 10 }}>
-        <label htmlFor="web-search" className="sm-side-label" style={{ margin: 0 }}>
-          Search for more opportunities. What do you sell or supply?
-        </label>
-        <input
-          id="web-search"
-          className="sm-input"
-          value={offering}
-          maxLength={120}
-          onChange={(e) => setOffering(e.target.value)}
-          placeholder="e.g. wholesale sneakers, custom hoodies, activewear manufacturing"
-          disabled={busy}
-        />
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="sm-examples" role="radiogroup" aria-label="Region" style={{ margin: 0 }}>
-            <button type="button" className="sm-example" aria-pressed={region === 'us'} onClick={() => setRegion('us')}>USA</button>
-            <button type="button" className="sm-example" aria-pressed={region === 'anywhere'} onClick={() => setRegion('anywhere')}>Anywhere</button>
-          </div>
-          <button type="submit" className="sm-btn sm-btn-primary" disabled={busy || offering.trim().length < 3}>
-            <Search size={16} aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-3px' }} />
-            {busy ? 'Searching…' : 'Search'}
+      <form onSubmit={search} role="search" className="sm-searchform">
+        <label htmlFor="web-search" className="sm-searchform-title">Search the web for more opportunities</label>
+        <div className="sm-searchbar">
+          <input
+            id="web-search"
+            className="sm-searchbar-input"
+            value={offering}
+            maxLength={120}
+            onChange={(e) => setOffering(e.target.value)}
+            placeholder="What do you sell? e.g. wholesale sneakers"
+            disabled={busy}
+          />
+          <select
+            className="sm-searchbar-region"
+            aria-label="Where to search"
+            value={region}
+            onChange={(e) => setRegion(e.target.value === 'anywhere' ? 'anywhere' : 'us')}
+            disabled={busy}
+          >
+            <option value="us">USA</option>
+            <option value="anywhere">Anywhere</option>
+          </select>
+          <button type="submit" className="sm-searchbar-btn" disabled={busy || offering.trim().length < 3}>
+            <Search size={16} aria-hidden="true" />
+            <span>{busy ? 'Searching…' : 'Search'}</span>
           </button>
-          <span className="sm-side-hint" style={{ margin: 0 }}>{hint}</span>
         </div>
         <span className="sm-side-hint" style={{ margin: 0 }}>
-          We search the open web for e-commerce businesses that recently asked for it. Your saved opportunities below stay as they are.
+          {hint ? `${hint} ` : ''}Finds recent posts from businesses outside the list below.
         </span>
       </form>
 
