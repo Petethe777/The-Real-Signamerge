@@ -598,3 +598,20 @@
 .sm-credits-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b6560; }
 .sm-credits-num { display: block; font-size: 28px; line-height: 1.1; }
 @media (max-width: 640px) { .sm-credits { flex: 1 1 100%; margin-left: 0; } }
+
+/* Web search: one bar with the input, region and Search button joined together */
+.sm-searchform { display: grid; gap: 8px; max-width: 620px; }
+.sm-searchform-title { font-weight: 600; font-size: 15px; }
+.sm-searchbar { display: flex; align-items: stretch; border: 1.5px solid var(--sm-line); border-radius: 999px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.sm-searchbar:focus-within { border-color: rgb(234,88,12); box-shadow: 0 0 0 3px rgba(234,88,12,.15); }
+.sm-searchbar-input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; padding: 12px 8px 12px 20px; font: inherit; color: inherit; }
+.sm-searchbar-region { flex: 0 0 auto; border: 0; border-left: 1px solid var(--sm-line); outline: 0; background: transparent; padding: 0 10px 0 14px; font: inherit; color: inherit; cursor: pointer; }
+.sm-searchbar-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0 20px; background: rgb(234,88,12); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.sm-searchbar-btn:hover:not(:disabled) { background: rgb(194,65,12); }
+.sm-searchbar-btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 520px) {
+  .sm-searchbar { flex-wrap: wrap; border-radius: 18px; }
+  .sm-searchbar-input { flex: 1 1 100%; padding: 12px 16px; }
+  .sm-searchbar-region { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--sm-line); padding: 10px 14px; }
+  .sm-searchbar-btn { flex: 1 1 auto; justify-content: center; padding: 10px 20px; }
+}
