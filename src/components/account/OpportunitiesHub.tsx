@@ -94,21 +94,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       <div className="sm-panel">
         <div className="sm-bar sm-hub-bar">
           <div className="sm-hub-bar-left">
-            <h1 className="sm-main-title" style={{ margin: 0 }}>Opportunities</h1>
-            <div className="sm-examples" role="tablist">
-              {(['web', 'realestate', 'ecommerce'] as Kind[]).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  className="sm-example"
-                  aria-pressed={k === kind}
-                  onClick={() => { setKind(k); setState('All'); }}
-                >
-                  {KIND_LABEL[k]} ({count(k)})
-                </button>
-              ))}
-            </div>
+            <h1 className="sm-main-title" style={{ margin: 0 }}>Search</h1>
           </div>
 
           <div className="sm-credits" aria-label="Your credits">
@@ -128,6 +114,30 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
           </div>
         </div>
 
+        <div className="sm-body" style={{ gridTemplateColumns: '1fr' }}>
+          <div className="sm-main">
+            <WebSearchPanel onBrowseListed={browseListed} hasPackage={paid} />
+          </div>
+        </div>
+
+        <div className="sm-bar" style={{ borderTop: '1px solid rgba(0,0,0,.08)' }}>
+          <h2 className="sm-main-title" style={{ margin: 0 }}>Saved opportunities</h2>
+          <div className="sm-examples" role="tablist">
+            {(['web', 'realestate', 'ecommerce'] as Kind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                className="sm-example"
+                aria-pressed={k === kind}
+                onClick={() => { setKind(k); setState('All'); }}
+              >
+                {KIND_LABEL[k]} ({count(k)})
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="sm-body">
           <div className="sm-side">
             <p className="sm-side-label">{kind === 'web' ? 'Filter by state' : 'Filter by type'}</p>
@@ -144,8 +154,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
           </div>
 
           <div className="sm-main">
-            <WebSearchPanel onBrowseListed={browseListed} />
-            <p className="sm-main-label" id="opportunity-list">{shown.length} opportunities</p>
+            <p className="sm-main-label" id="opportunity-list">{shown.length} saved opportunities</p>
             <ol className="sm-results" style={{ minHeight: 0 }}>
               {shown.map((o) => {
                 const c = contacts[o.id];
@@ -224,7 +233,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
         </div>
 
         <div className="sm-foot">
-          <p>Signed in. Pay per lead with credits: unlock only the contacts you want.</p>
+          <p>Signed in. Search for new customers, or unlock saved opportunities with credits.</p>
           <Link to="/" className="sm-btn sm-btn-ghost">Back to home</Link>
         </div>
       </div>
