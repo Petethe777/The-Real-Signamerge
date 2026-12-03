@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import './landing.css';
-import { DemoPanel, type DemoRequest, type GetStartedContext } from './DemoPanel';
+import type { DemoRequest, GetStartedContext } from './DemoPanel';
+import { LiveSearchPanel } from './LiveSearchPanel';
 import { VERTICALS } from './demoData';
 
 export interface ProofItem {
@@ -222,14 +223,14 @@ export default function LandingPage({
               Try a demo
             </button>
             <p className="sm-hero-note">
-              Type any US city below. The demo is free. Real searches are charged from the first one.
+              Type any US city below. Real searches, 3 free without signing up. Sign up for 5 a day.
             </p>
           </div>
           </div>
         </section>
 
         <section className="sm-demo" ref={demoRef} aria-label="Product demo">
-          <DemoPanel request={request} onGetStarted={onGetStarted} />
+          <LiveSearchPanel request={request} onGetStarted={onGetStarted} />
         </section>
 
         <section className="sm-section" id="who">
