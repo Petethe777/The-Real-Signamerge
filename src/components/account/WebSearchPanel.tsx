@@ -13,7 +13,10 @@ interface Found {
   published: string | null;
   passages: string[];
 }
-interface Status { free_eligible: boolean; free_left: number; free_per_day: number; min_credits: number }
+interface Status {
+  free_eligible: boolean; free_left: number; free_per_day: number; min_credits: number;
+}
+const DEFAULT_PER_DAY = 5;
 
 const ERRORS: Record<string, string> = {
   free_limit: 'You have used your searches for now. They come back within 24 hours.',
@@ -48,16 +51,16 @@ const UPSELL_CSS = `
 }
 `;
 
-/** Shown to people who have not bought the $100 or $250 pack yet. */
+/** Shown to people who have not bought a credit pack yet. Every pack includes searches. */
 function Upsell({ perDay, bonuses }: { perDay: number; bonuses: Record<number, number> }) {
-  const packs = CREDIT_PACKS.filter((p) => p.credits >= 100);
+  const packs = CREDIT_PACKS;
   return (
     <div className="sm-upsell" role="region" aria-label="Unlock search" tabIndex={-1}>
       <style>{UPSELL_CSS}</style>
-      <strong style={{ fontSize: 17 }}>Unlock search with the $100 or $250 credit pack</strong>
+      <strong style={{ fontSize: 17 }}>Unlock the full result with any credit pack</strong>
       <p className="sm-field-hint" style={{ margin: '6px 0 0' }}>
-        Choose either pack and you get <strong>{perDay} searches every day</strong>, starting the moment your payment goes through.
-        You also get the credits to unlock the leads you find.
+        Every pack includes <strong>{perDay} searches a day</strong> and shows the <strong>source link, organisation name and contact details</strong> on your results.
+        Each result you receive is paid for from the credits you bought.
       </p>
       <div className="sm-upsell-packs">
         {packs.map((p) => (
@@ -90,7 +93,7 @@ async function readErrorCode(err: unknown): Promise<string> {
 }
 
 /** Search bar for the opportunities page. Searches the open web (Exa) for businesses beyond the saved list. */
-export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () => void }) {
+export default function WebSearchPanel({ onBrowseListed, hasPackage }: { onBrowseListed: () => void; hasPackage: boolean }) {
   const bonus = useBonusStatus();
   const bonuses = bonus.eligible ? Object.fromEntries(bonus.bonuses.map((b) => [b.credits_bought, b.bonus])) : {};
   const [offering, setOffering] = useState('');
@@ -119,9 +122,6 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
     const q = offering.trim();
     setError(null);
     if (q.length < 3) return setError({ code: 'invalid_query', text: ERRORS.invalid_query });
-    // Not on a big pack yet: invite them to buy one instead of searching.
-    if (status && !status.free_eligible) return setShowUpsell(true);
-
     setBusy(true);
     setShowUpsell(false);
     try {
@@ -129,7 +129,7 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
       if (err) {
         const code = await readErrorCode(err);
         console.error('discover-search failed:', code, err);
-        if (code === 'not_eligible') { setShowUpsell(true); loadStatus(); return; }
+        if (code === 'not_eligible' || (code === 'free_limit' && !hasPackage)) { setShowUpsell(true); loadStatus(); return; }
         setError({ code, text: ERRORS[code] ?? '' });
         return;
       }
@@ -148,12 +148,12 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
     ? ''
     : status.free_eligible
       ? `${status.free_left} of ${status.free_per_day} searches left today.`
-      : 'Search is included with the $100 and $250 credit packs.';
+      : `${DEFAULT_PER_DAY} searches a day.`;
 
   return (
-    <section aria-label="Search the web for more opportunities" style={{ marginBottom: 16 }}>
+    <section aria-label="Search for customers" style={{ marginBottom: 16 }}>
       <form onSubmit={search} role="search" className="sm-searchform">
-        <label htmlFor="web-search" className="sm-searchform-title">Search the web for more opportunities</label>
+        <label htmlFor="web-search" className="sm-searchform-title">Who is looking for what you sell right now?</label>
         <div className="sm-searchbar">
           <input
             id="web-search"
@@ -180,13 +180,13 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
           </button>
         </div>
         <span className="sm-side-hint" style={{ margin: 0 }}>
-          {hint ? `${hint} ` : ''}Finds recent posts from businesses outside the list below.
+          {hint ? `${hint} ` : ''}Finds recent public posts from people and businesses asking for what you sell.
         </span>
       </form>
 
       {showUpsell && (
         <div ref={upsellRef}>
-          <Upsell perDay={status?.free_per_day ?? 3} bonuses={bonuses} />
+          <Upsell perDay={status?.free_per_day ?? DEFAULT_PER_DAY} bonuses={bonuses} />
         </div>
       )}
 
@@ -220,8 +220,15 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
               <li key={r.id} className="sm-card">
                 <div className="sm-card-head">
                   <div className="sm-card-who">
-                    <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
-                    <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}{fmtDate(r.published) ? ` · ${fmtDate(r.published)}` : ''}</span>
+                    {hasPackage ? (
+                      <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
+                    ) : (
+                      <strong>{r.title}</strong>
+                    )}
+                    <span className="sm-side-hint" style={{ margin: 0 }}>
+                      {hasPackage ? r.domain : <span className="sm-blur" aria-hidden="true">source-website.com</span>}
+                      {fmtDate(r.published) ? ` · ${fmtDate(r.published)}` : ''}
+                    </span>
                   </div>
                 </div>
                 {r.passages.length > 0 && (
@@ -230,7 +237,14 @@ export default function WebSearchPanel({ onBrowseListed }: { onBrowseListed: () 
                   </blockquote>
                 )}
                 <div className="sm-contact">
-                  <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
+                  {hasPackage ? (
+                    <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
+                  ) : (
+                    <>
+                      <span className="sm-blur" aria-hidden="true">https://source-link.example/post</span>
+                      <Link to="/buy-credits" className="sm-btn sm-btn-primary" style={{ marginLeft: 'auto' }}>Pick a credit pack to see the source link</Link>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
