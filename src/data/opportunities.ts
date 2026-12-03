@@ -1,12 +1,10 @@
-// Public teaser fields only. Contact details live in Supabase (supabase/opportunity_contacts.sql)
-// behind a login so they are never shipped in the browser bundle.
+// Public teaser fields only. Lead names (organisation and project title) and contact details live in Supabase
+// behind a login and a paid credit pack, so they are never shipped in the browser bundle or stored in GitHub.
 export interface Opportunity {
   id: number;
   kind: 'web' | 'ecommerce' | 'realestate';
   group: string;
-  org: string;
   state: string;
-  project: string;
   deadline: string;
   dateLabel: string;
   scope: string;
@@ -18,9 +16,7 @@ export interface Opportunity {
 export const OPPORTUNITIES: Opportunity[] = [
   {
     "id": 1,
-    "org": "St. Lucie County Clerk of Court",
     "state": "Florida",
-    "project": "Website redesign, hosting, security and digital customer experience",
     "deadline": "30 Nov 2026, 17:00 EST",
     "scope": "Full redesign, CMS, integrations, hosting, cybersecurity, accessibility, maintenance; optional AI customer service.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -31,9 +27,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 2,
-    "org": "SunLine Transit Agency",
     "state": "California",
-    "project": "Website hosting and maintenance",
     "deadline": "8 Dec 2026 (time not stated)",
     "scope": "Hosting, security, updates, monitoring, backups, redundancy, disaster recovery and technical support. One-year term plus four optional renewals.",
     "eligibility": "No foreign-supplier prohibition identified. Confirm with the agency.",
@@ -45,9 +39,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 3,
-    "org": "Eastern Kentucky University",
     "state": "Kentucky",
-    "project": "Athletics digital platform and website solution",
     "deadline": "3 Dec 2026",
     "scope": "Custom website, CMS, iOS/Android apps, live statistics, fan engagement, ticketing and revenue tools.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -58,9 +50,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 4,
-    "org": "Virginia Tourism Corporation",
     "state": "Virginia",
-    "project": "Tourism website development and implementation",
     "deadline": "3 Feb 2027, 17:00 EST",
     "scope": "Full-stack website development, tourism website, infrastructure and implementation. Mandatory virtual conference registration closes 4 Dec 2026, 16:00 EST.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -72,9 +62,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 5,
-    "org": "City of Boulder",
     "state": "Colorado",
-    "project": "Web development, database management and technical support",
     "deadline": "30 Nov 2026",
     "scope": "CRM/database management, help desk, building-owner portals and central web platform.",
     "eligibility": "US-onshore organisation restriction reported. Overseas eligibility appears unlikely.",
@@ -85,9 +73,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 6,
-    "org": "Morgantown Utility Board",
     "state": "West Virginia",
-    "project": "Public website redesign and development",
     "deadline": "4 Dec 2026, 16:30 EST (verify)",
     "scope": "Website redesign, custom CMS, content migration, customer-service integrations, accessibility, security testing and support.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -99,9 +85,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 7,
-    "org": "Richmond Redevelopment and Housing Authority",
     "state": "Indiana (verify)",
-    "project": "Public website redesign, hosting and maintenance",
     "deadline": "8 Dec 2026, 12:00 EST (verify)",
     "scope": "Responsive website, CMS, hosting, security, maintenance and support. One-year base plus four optional years.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -113,9 +97,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 8,
-    "org": "City of Farmington Hills",
     "state": "Michigan",
-    "project": "Municipal website development and maintenance",
     "deadline": "15 Dec 2026, 15:00 EST (verify)",
     "scope": "Public and internal websites, CMS, AI chatbot, forms, search, integrations, migration, hosting and maintenance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -127,9 +109,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 9,
-    "org": "Centralina Economic Development District",
     "state": "North Carolina",
-    "project": "Economic development website redevelopment and communications support",
     "deadline": "30 Nov 2026, 17:00 EST",
     "scope": "WordPress redevelopment, UX/UI, responsive design, migration, templates, analytics and staff training; also newsletter/communications support.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -140,9 +120,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 10,
-    "org": "Sacramento Housing and Redevelopment Agency",
     "state": "California",
-    "project": "Website accessibility, hosting and WordPress support",
     "deadline": "30 Nov 2026, 15:00 PST (verify)",
     "scope": "WordPress accessibility remediation, managed hosting, security, maintenance and support. Two-year term plus three optional years.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -153,9 +131,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 11,
-    "org": "Coast Community College District",
     "state": "California",
-    "project": "District website redesign",
     "deadline": "11 Dec 2026",
     "scope": "Website redesign, accessibility, CMS, navigation and digital experience.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -167,9 +143,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 12,
-    "org": "Yakima Valley Libraries",
     "state": "Washington",
-    "project": "Library website redesign and catalog overlay",
     "deadline": "15 Dec 2026, 15:00 PST",
     "scope": "WordPress, redesign, migration, library integrations, maps, translation, hosting and maintenance.",
     "eligibility": "Work must be performed in the US by individuals authorised to work there. Overseas delivery appears unsuitable.",
@@ -181,9 +155,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 13,
-    "org": "City of Burien",
     "state": "Washington",
-    "project": "Website redesign, development and migration",
     "deadline": "7 Dec 2026, 17:00 PST",
     "scope": "WordPress, custom theme, migration, accessibility, staff training and optional hosting.",
     "eligibility": "The City reportedly excludes vendors outside North America.",
@@ -195,9 +167,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 14,
-    "org": "Housing Assistance Council",
     "state": "Washington, DC",
-    "project": "Website redesign and development",
     "deadline": "15 Dec 2026, 23:59 EST",
     "scope": "Redesign, CMS, resource search, document filtering, accessibility, analytics, SEO and staff training.",
     "eligibility": "Vendor must reportedly be registered in the US.",
@@ -209,9 +179,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 101,
-    "org": "Mohammed Hammoudeh",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "LOOKING TO CONNECT WITH SUPPLIERS WITH BRANDED CLOTHING LOOKING FOR BULK IN FOLLOWING BRANDS AND MORE SKIMS GARAGE ARITZIA NIKE ADIDAS ALO ANY ACTIVEWEAR ANY PREMIUM CLOTHING BRANDED ONLY Message or comment let’s work! $$$",
     "eligibility": "Open signal; verify current requirement",
@@ -222,9 +190,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 102,
-    "org": "Sofia Guarnieri",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for active wear wholesale please? Especially Dyfne, tala, aybl, gymshark etc UK",
     "eligibility": "Open signal; verify current requirement",
@@ -235,9 +201,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 103,
-    "org": "Fabrikx",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Custom T-shirts, hoodies and streetwear; 50–100 pieces per design",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -248,9 +212,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 104,
-    "org": "RFS Pattern Lab",
     "state": "Italy (supplier sought)",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Seeking Italian manufacturer for women’s bodycon dresses, bomber jackets, jumpsuits and blazers",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -261,9 +223,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 105,
-    "org": "Rosanna Cee",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Can I get a bulk quote on both 50–100 poly-cotton blend t-shirts with sizes up s-3xl? We are looking for a soft, stretchy, with our custom logo embroidered on the top right corner. Leave business under comments.",
     "eligibility": "Open signal; verify current requirement",
@@ -274,9 +234,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 106,
-    "org": "Pathan Fashion Sourcing",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Buying large T-shirt, socks and other garment stocklots, export surplus and cancelled orders",
     "eligibility": "Explicit buying signal; reconfirm before outreach",
@@ -287,9 +245,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 107,
-    "org": "Aadai",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Factories for T-shirts, polos, shirts, dresses, festive wear and activewear",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -300,9 +256,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 108,
-    "org": "Dynamic Distributors Inc",
     "state": "United States",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Buy bulk overstock men’s sneakers and dress shoes",
     "eligibility": "Explicit buying signal; reconfirm before outreach",
@@ -313,9 +267,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 109,
-    "org": "Saikasí",
     "state": "United Kingdom",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Small-batch swimwear and activewear manufacturing, preferably in Bali",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -326,9 +278,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 110,
-    "org": "Brand Monkies",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Client sourcing oversized men’s T-shirts, hoodies and shorts; 30–50 units per size/colour",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -339,9 +289,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 111,
-    "org": "Strund Ltd",
     "state": "United Kingdom",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Buy new men’s designer clothing, branded apparel and premium sportswear overstock; ongoing supply partnerships",
     "eligibility": "Explicit buying signal; reconfirm before outreach",
@@ -352,9 +300,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 112,
-    "org": "DTM",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Factories wanted for ongoing European workwear programs: polos, shirts, uniforms, jackets and trousers",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -365,9 +311,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 113,
-    "org": "Mahrab Sourcing",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Three purchase orders for 640,000 tube-body T-shirts each; destination France; delivery through December 2026",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -378,9 +322,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 114,
-    "org": "StylO Global Sourcing",
     "state": "India / USA market",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Seeking manufacturer for 18,000 women’s long-sleeve jersey garments for US market; email directly, no application portal required",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -391,9 +333,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 115,
-    "org": "Halfticket Apparels",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Baby and toddler outfit manufacturers, preferably near Indore",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -404,9 +344,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 116,
-    "org": "vasko",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Low-MOQ sneaker assembly using brand-supplied outsoles, insoles and upper materials",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -417,9 +355,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 117,
-    "org": "DONFIT",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Manufacturing partners for technical T-shirts and men’s and women’s performance apparel",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -430,9 +366,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 118,
-    "org": "Angelo Volo",
     "state": "United Kingdom",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Private-label statement-jacket manufacturer in Portugal or Türkiye",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -443,9 +377,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 119,
-    "org": "Monterow",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Factories producing puffer, bomber, quilted and fashion winter jackets",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -456,9 +388,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 120,
-    "org": "Aurelio Sourcing",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Buying original export-quality garments, cancelled orders and surplus stock; small or bulk lots",
     "eligibility": "Explicit buying signal; reconfirm before outreach",
@@ -469,9 +399,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 121,
-    "org": "FZ-FASHION",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Seeking factory for potential 300,000 printed T-shirt order",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -482,9 +410,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 122,
-    "org": "FZ-FASHION",
     "state": "Bangladesh",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Seeking woven-bottom factories for denim pants, twill shorts and cargo pants for upcoming production",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -495,9 +421,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 123,
-    "org": "Ollii Kids",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Low-MOQ knitwear production for children’s clothing in Tiruppur",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -508,9 +432,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 124,
-    "org": "Padam Creations",
     "state": "India / UK market",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Factory sought for UK export order of printed T-shirts, 20,000 total",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -521,9 +443,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 125,
-    "org": "HumanTruck101",
     "state": "South Africa",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Clothing manufacturing partner for a new brand",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -534,9 +454,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 126,
-    "org": "Boreland",
     "state": "India",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "OEM manufacturing of premium formal and dress socks for its footwear collection",
     "eligibility": "Supplier / manufacturer search; reconfirm current project",
@@ -547,9 +465,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 127,
-    "org": "Bron Distribution",
     "state": "United States / Canada",
-    "project": "Apparel / footwear / workwear",
     "deadline": "",
     "scope": "Buy branded wholesale sneakers and apparel shipped to the US or Canada",
     "eligibility": "Explicit buying signal; reconfirm before outreach",
@@ -560,9 +476,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 128,
-    "org": "On Point Wholesale Group / Mark Zlita",
     "state": "Location not verified",
-    "project": "Athletic and lifestyle footwear, including On and New Balance-tier brands",
     "deadline": "",
     "scope": "Public LinkedIn post says the company buys full loads, pays upfront and is onboarding brand-direct / authorised footwear supply partners.",
     "eligibility": "Recent public buying signal; verify before outreach",
@@ -573,9 +487,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 129,
-    "org": "TheFreeShelf / Shomon Enterprise",
     "state": "India (Gurugram)",
-    "project": "Bulk branded apparel, footwear, export surplus, closeouts and stocklots",
     "deadline": "",
     "scope": "LinkedIn company page describes the organisation as direct end-buyers and says it buys and holds bulk inventory itself for commercial operations.",
     "eligibility": "Recent public buying signal; verify before outreach",
@@ -586,9 +498,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 130,
-    "org": "Caine Andrews / Caino's Clobber",
     "state": "United Kingdom",
-    "project": "Branded clothing stock: overstock, old-season, end-of-line, returns, cancelled orders and excess inventory",
     "deadline": "",
     "scope": "LinkedIn profile activity states he is actively buying branded clothing stock and has posted 'CASH BUYER READY' / ready to buy now.",
     "eligibility": "Recent public buying signal; verify before outreach",
@@ -599,11 +509,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 131,
-    "org": "Kamil Kuczyński / ZONE2 TRADE",
     "state": "Poland / European purchasing area",
-    "project": "Branded apparel and footwear, sneakers, return pallets, overstock, customer returns and stocklots",
     "deadline": "",
-    "scope": "Public LinkedIn profile states ZONE2 TRADE is actively purchasing footwear, sneakers and apparel across Europe and seeks regular stock supply.",
+    "scope": "Public LinkedIn profile states the company is actively purchasing footwear, sneakers and apparel across Europe and seeks regular stock supply.",
     "eligibility": "Recent public buying signal; verify before outreach",
     "value": null,
     "kind": "ecommerce",
@@ -612,9 +520,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 132,
-    "org": "Anglian Learning",
     "state": "United Kingdom",
-    "project": "School uniforms",
     "deadline": "",
     "scope": "Competitive tender for school uniform provision; estimated contract value £1.84m excluding VAT in the fetched notice.",
     "eligibility": "Active notice reported; check portal for amendments",
@@ -625,11 +531,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 133,
-    "org": "Columbia Public Schools",
     "state": "United States",
-    "project": "Athletic uniforms, apparel and equipment",
     "deadline": "",
-    "scope": "RFP C-28001 volume-purchase agreement for athletic uniforms, apparel and equipment.",
+    "scope": "Volume-purchase agreement for athletic uniforms, apparel and equipment.",
     "eligibility": "Active notice reported; check portal for amendments",
     "value": null,
     "kind": "ecommerce",
@@ -638,9 +542,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 134,
-    "org": "Swedish Armed Forces (Försvarsmakten)",
     "state": "Sweden",
-    "project": "Safety shoes and high-visibility vests",
     "deadline": "",
     "scope": "Open tender for protective clothing and footwear.",
     "eligibility": "Active notice reported; check portal for amendments",
@@ -651,11 +553,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 135,
-    "org": "Northern Ireland Health and Social Care bodies",
     "state": "United Kingdom",
-    "project": "Healthcare tunics, support-services uniforms and workwear",
     "deadline": "",
-    "scope": "Tender 6305553 for uniforms across Northern Ireland health and social care bodies; estimated value £11,023,983.25 excluding VAT.",
+    "scope": "Tender for uniforms across regional health and social care bodies; estimated value over £11 million excluding VAT.",
     "eligibility": "Active notice reported; check portal for amendments",
     "value": null,
     "kind": "ecommerce",
@@ -664,9 +564,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 136,
-    "org": "Ubico Ltd",
     "state": "United Kingdom",
-    "project": "PPE, workwear, uniforms, safety footwear and gloves",
     "deadline": "",
     "scope": "Tender for a fully managed supply service replacing existing PPE, uniform and safety footwear contract.",
     "eligibility": "Active notice reported; check portal for amendments",
@@ -677,11 +575,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 137,
-    "org": "Caesar Rodney School District",
     "state": "United States",
-    "project": "Athletic equipment, uniforms, apparel and related supplies",
     "deadline": "",
-    "scope": "RFP SRS27002-ATHSUPPLY; vendor proposals sought for athletic supplies, uniforms, equipment and apparel.",
+    "scope": "Vendor proposals sought for athletic supplies, uniforms, equipment and apparel.",
     "eligibility": "Active notice reported; check portal for amendments",
     "value": null,
     "kind": "ecommerce",
@@ -690,9 +586,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 138,
-    "org": "AAA Closeout Liquidators",
     "state": "United States",
-    "project": "Surplus clothing and athletic shoes",
     "deadline": "",
     "scope": "Existing source list describes direct purchase of surplus stock from manufacturers, importers and retailers.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
@@ -703,9 +597,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 139,
-    "org": "Just Stock",
     "state": "United Kingdom",
-    "project": "Surplus ladieswear, menswear, socks and footwear",
     "deadline": "",
     "scope": "Official buying page offers direct purchase of bulk excess fashion stock.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
@@ -716,9 +608,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 140,
-    "org": "Overstock Trader",
     "state": "United States",
-    "project": "Excess apparel, socks and activewear",
     "deadline": "",
     "scope": "Existing source list describes direct purchase or buyer-network placement of surplus inventory.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
@@ -729,9 +619,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 141,
-    "org": "Clothes Mentor",
     "state": "United States",
-    "project": "Gently used women's clothing sizes 0–26, shoes, handbags and accessories",
     "deadline": "",
     "scope": "Official site says it buys gently used women's clothing, shoes and accessories and pays cash or store credit for accepted items.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
@@ -742,11 +630,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 142,
-    "org": "Crossroads Trading",
     "state": "United States",
-    "project": "Contemporary, vintage and designer men's/women's clothing, shoes and accessories",
     "deadline": "",
-    "scope": "Official selling FAQ says Crossroads buys on-trend men's and women's clothing, shoes and accessories; buyers assess items at store counters.",
+    "scope": "Official selling FAQ says the company buys on-trend men's and women's clothing, shoes and accessories; buyers assess items at store counters.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
     "value": null,
     "kind": "ecommerce",
@@ -755,9 +641,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 143,
-    "org": "Style Encore",
     "state": "United States",
-    "project": "Gently used men's and women's clothing, shoes, handbags and accessories",
     "deadline": "",
     "scope": "Official site says it buys used clothing and shoes all day, every day, and pays cash on selected items.",
     "eligibility": "Ongoing buying programme; verify current buying criteria",
@@ -768,9 +652,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 144,
-    "org": "Jayla",
     "state": "Location not verified",
-    "project": "Dress, size Small or Medium",
     "deadline": "",
     "scope": "can anyone help me find this dress for sale in a small or medium?",
     "eligibility": "Open signal; recheck thread",
@@ -781,9 +663,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 145,
-    "org": "Bethany",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Storybook Cottage in Large Nursing!",
     "eligibility": "Open signal; availability not checked",
@@ -794,9 +674,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 146,
-    "org": "Deb",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO small nursing. Show me what you've got!",
     "eligibility": "Open signal; availability not checked",
@@ -807,9 +685,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 147,
-    "org": "Sarah",
     "state": "Location not verified",
-    "project": "The Dress Lady sample nursing dress; original listing is size Small. Commenter is asking about Medium or Large.",
     "deadline": "",
     "scope": "Would be interested if you have any M or L sizes!",
     "eligibility": "Unresolved in supplied comment data",
@@ -820,9 +696,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 148,
-    "org": "Dana",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO S/M Nursing $40 or less We will be spending a week visiting extended family over the holidays. The home we are staying at is always COVERED in dog hair that I am quite allergic to. I don't want to risk taking my nice dresses and getting pet hair embedded in the fabric that could be hard to get out, especially with my allergies! I exclusively wear dresses now and got rid of most of my street clothes. Help a girl out! I'm hoping to build a small collection of inexpensive travel dresses for when we visit family. Bonus if it's long sleeves and/or maxi length. We will be in MN for Christmas. A like is a kind pass. Thank you!!!!",
     "eligibility": "Open signal; availability not checked",
@@ -833,9 +707,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 149,
-    "org": "Susan",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "iSO the Book Dress, Size S, NOT the twirl style, but the other style? Sorry I don’t know the style name! Nursing or NON nursing is fine",
     "eligibility": "Open signal; availability not checked",
@@ -846,9 +718,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 150,
-    "org": "Megan",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO I am wanting to find my first TDL dress. I would love to find one of these three for retail or below. Any condition. Size small or medium nursing.",
     "eligibility": "Open signal; availability not checked",
@@ -859,9 +729,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 151,
-    "org": "Kaley",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "Iso Large or Medium please!",
     "eligibility": "Open signal; availability not checked",
@@ -872,9 +740,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 152,
-    "org": "Lori",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Merry Blooms Size Small",
     "eligibility": "Open signal; availability not checked",
@@ -885,9 +751,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 153,
-    "org": "Meri",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for gothic alternative brands LF MORE GOTHIC/ALTERNATIVE CLOTHING. MUST HAVE BRANDS. TAG ME OR POST IN COMMENTS THANK YOU",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -898,9 +762,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 154,
-    "org": "Zach",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Best shops to buy clothes for jason? I like simple jeans and shirt but most tops are dumb. Looking for a good button up like the ch1 shirt",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -911,9 +773,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 155,
-    "org": "Idalyz",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Orlando brides, where do you get your wedding shoes? Any recommendations for Bridal shoes in the Orlando area? I’m looking for something comfortable that I can walk down the aisle with and dance all night as well. Sincerely, a very stressed bride-to-be .",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -924,9 +784,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 156,
-    "org": "Niikkaa",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for womens clothing Looking for womens small/medium/large clothing for myself. Im so in between sizes right now anything helps",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -937,9 +795,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 157,
-    "org": "Alyson",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for women's clothing size 16/18 or XL, XXL",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -950,9 +806,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 158,
-    "org": "Teiona",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Any good thrift stores? I’m looking for some cute cardigans and sweaters.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -963,9 +817,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 159,
-    "org": "Amanda",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for go-to sellers for kids Looking for some go-to sellers for kids’ clothes! Does anyone here regularly sell boys’ size 7/8 or girls’ size 6/7 clothing? I’d love to find a few sellers with great selections that I can follow and shop from regularly! We love brands like Zara, Gap, Janie & Jack, Nike, Adidas, and similar styles. Always looking for cute, stylish pieces in great condition! If you sell these sizes frequently, drop a link to your page or closet below! I’d love to check out what you have and find some new favorites!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -976,9 +828,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 160,
-    "org": "Stacy",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for 6-9 month old baby girl clothes Ideally next & M&S brands as I really love the styles they have! Dunagrees and bundles",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -989,9 +839,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 161,
-    "org": "Jenna",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Wedding shoes!!!! Hello all! I’m currently looking for heels. I plan to wear satin ballet slippers to our reception, but I fear I need some help with heels. Do you have any recommendations? Feel free to post pics. They also don’t have to be all white/ ivory. I like the thought of playing with some color. THANK YOU",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1002,9 +850,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 162,
-    "org": "Name not captured",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for some 2x mens clothing/jackets. Please and thank you",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1015,9 +861,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 163,
-    "org": "Name not captured",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "In search of size M/L women jeans for a new job I’m starting on Monday please I am able to pick up or meet up tomorrow if not too far thank you!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1028,9 +872,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 164,
-    "org": "Name not captured",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Momshies! Any brand or store recommendations for plus-size kids’ clothing? My daughter is only 7 years old but she’s on the bigger size. Looking for dresses that come in bigger sizes but still have cute, age-appropriate designs for kids. Thank you!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1041,9 +883,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 165,
-    "org": "Rae",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Thrifting clothes! Hello, I am looking for recommendations of thrift stores that have a good selection of business clothes! I start a new job in January, and as much as I would love to get myself a new wardrobe from Express, it’s unrealistic. Anything within like 15 miles of the area would be great TIA! Edit: NOT looking for free stuff, just trying to get the most out of like a $400-$500 budget and get name brands vs spending like $1,000 during the holidays.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1054,9 +894,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 166,
-    "org": "MsCecilia",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for women's clothes XL or 1x also need jeans and boy clothes for a 8 month old if anyone anything",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1067,9 +905,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 167,
-    "org": "Julie",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for cute boy clothing stores from Rosemary to Grayton Beach or around the area?",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1080,9 +916,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 168,
-    "org": "Suzy",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Hi mamas! I’m looking for some clothes… I’m a year postpartum and trying to fit into some clothes for the holidays nothing fits anymore I’m really looking for jeans like size 10-12 and shirts large or x large if anybody has any that they want to part with I’d really appreciate it!! Comment on here and I’ll message you!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1093,9 +927,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 169,
-    "org": "Abby",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "ISO women clothes medium and large",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1106,9 +938,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 170,
-    "org": "Tyff",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Shoe suggestions? I have medium to high arches, and I’m looking for a wide toe box. Please and thank you!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1119,9 +949,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 171,
-    "org": "Karen",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "heading to NY with hubby dec 21-28 yes we know this is prime holiday crowds buts it’s our first time and want that experience so we are going. however, i need your best tennis/athletic shoe suggestions for this time of year with all the walking we will be doing…leather? suede? waterproof? stick to boots? doesn’t matter? TIA!!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1132,9 +960,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 172,
-    "org": "Kay",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for Maori made clothing please.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1145,9 +971,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 173,
-    "org": "Michelle",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for plus size women’s clothes and a washer/dryer set…",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1158,9 +982,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 174,
-    "org": "Kathy",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Need some shoe advice. What’s your most comfy walking shoe for three days at Disney? . TIA!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1171,9 +993,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 175,
-    "org": "Caroline",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "I am looking for men's and women's clothes size M and L.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1184,9 +1004,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 176,
-    "org": "Lisa",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for recommendations on NEW BALANCE shoes. I do not particularly love the huge soles. I also do not need wide. Working in retail, long hours (especially during the holiday season) and need some new shoes! Also I am having trouble finding cute colors!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1197,9 +1015,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 177,
-    "org": "Deddie",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for lots of Men's big and tall clothing. If anyone has some please pm me.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1210,9 +1026,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 178,
-    "org": "Jesse",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Seeking quality men’s clothing Where do yall shop for clothes? Looking for quality stitching, thicker materials, and wrinkle resistant. No loose threads.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1223,9 +1037,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 179,
-    "org": "Jess",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for sweatpant and dress pant suggestions for a tall, very thin, 10 year old boy. I cannot seem to find a brand that fits him well. Either too short or too big in the waist! Looking for any brand suggestions - thank you!!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1236,9 +1048,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 180,
-    "org": "Dorian",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Shoes! Hey everyone! I am a few months into my journey and I’m finally starting to feel the difference. But I still have a really long way to go and I need some help. I have a job in an “office” setting and need footwear that I can stand for hours at a time in without my feet feeling like they’re being stabbed constantly. They have to be closed back and can go with slacks. Help?",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1249,9 +1059,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 181,
-    "org": "Jennifer",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Hello looking for recommendations to find indoor IC soccer shoes for gym practices",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1262,9 +1070,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 182,
-    "org": "Lynsay",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Where can I find some cute casual shoes? I know famous footwear is closed down.",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1275,9 +1081,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 183,
-    "org": "Tammy",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Best supportive shoes for 8 hour cashier shifts Hi leesburg neighbor! I recently moved to the U.S. and started working as a cashier at a retail store. Back in my home country, I had an office job where I was sitting most of the day, so standing and walking for 6–8 hours is completely new to me. My feet and legs have been hurting a lot after every shift, and I’m looking for recommendations for really comfortable, supportive shoes. I’d especially love to hear from nurses, retail workers, cashiers, or anyone who spends long hours on their feet. What shoe brands or specific styles have worked best for you? I’m looking for something that provides good cushioning and support and is worth the money. I’d really appreciate your recommendations. Thank you so much!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1288,9 +1092,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 184,
-    "org": "Geoff",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Hi all is century 21 worth a I’m arriving just after Christmas looking for some good quality branded clothes",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1301,9 +1103,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 185,
-    "org": "Véronique",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Looking for a tried and true suit for busty teen. I’d love a suit that doesn’t cost me $80. Edit to add: which model of brand do you suggest? We currently have a Jolyn Brandon and Caroline. Looking for different models what are supportive “up top.”",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1314,9 +1114,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 186,
-    "org": "Heena",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Assalam o Alaikum, ladies! I’m looking for elegant, good-quality Pakistani formal dresses. Please share your favorite brands and shopping experiences. JazakAllah Khair!",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1327,9 +1125,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 187,
-    "org": "Aide",
     "state": "Location not verified",
-    "project": "Apparel / footwear",
     "deadline": "",
     "scope": "Hey everyone! Quick question! What shoes do you guys wear for walking around both Disney parks all day, like from 7 AM to 11 PM? Looking for something super comfy that won’t leave my feet hurting by the end of the night lol. Any recommendations? Last time I wore vans idk what shoes to even wear anymore",
     "eligibility": "Open signal; recheck thread before outreach",
@@ -1340,9 +1136,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 188,
-    "org": "Cindy",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Large nursing!",
     "eligibility": "Open signal; availability not checked",
@@ -1353,9 +1147,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 189,
-    "org": "Katie",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Size large Nursing Midi Play/GUC is ok . EUC is wonderful Honestly I’m looking for a killer deal on multiple dresses. I have many kids and live on a farm so I’m just looking for something to wear on a daily basis. No holes please.",
     "eligibility": "Open signal; availability not checked",
@@ -1366,9 +1158,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 190,
-    "org": "Whale Fam",
     "state": "Location not verified",
-    "project": "Holiday Patchwork nursing dress; listing offered size XS for $50 shipped. Commenter wants Medium.",
     "deadline": "",
     "scope": "I wish this was a medium",
     "eligibility": "Availability / fulfilment not established",
@@ -1379,9 +1169,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 191,
-    "org": "Keirsten",
     "state": "Location not verified",
-    "project": "Madison skirt / costume item; size Large requested, budget-friendly option preferred.",
     "deadline": "",
     "scope": "Need a large if anyone has budget friendly following",
     "eligibility": "No resolution visible in supplied export",
@@ -1392,9 +1180,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 192,
-    "org": "Orchid",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO XXL Books and Butterfly Garden dresses",
     "eligibility": "Open signal; availability not checked",
@@ -1405,9 +1191,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 193,
-    "org": "Elizabeth",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO large nursing show me what you’ve got!!",
     "eligibility": "Open signal; availability not checked",
@@ -1418,9 +1202,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 194,
-    "org": "Julie",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO patriotic patchwork size 2 girls dress. I would love for my little to match me!",
     "eligibility": "Open signal; availability not checked",
@@ -1431,9 +1213,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 195,
-    "org": "Monique",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "Hello! I’m looking for gingham dresses, non nursing medium please! Play condition is fine. Trying to keep it around $50. Thanks!",
     "eligibility": "Open signal; availability not checked",
@@ -1444,9 +1224,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 196,
-    "org": "Rachel",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "Anyone selling an XXS or XS Forest Blooms maxi or midi with the ruffle?",
     "eligibility": "Open signal; availability not checked",
@@ -1457,9 +1235,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 197,
-    "org": "Molly",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Girl's chicken dress in 2 or 4",
     "eligibility": "Open signal; availability not checked",
@@ -1470,9 +1246,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 198,
-    "org": "Haley",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO heritage patchwork in L please! It’s for a character I’m playing in a musical!!! Think backwoods Dolly Parton but not nearly as good a singer lol!",
     "eligibility": "Open signal; availability not checked",
@@ -1483,9 +1257,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 199,
-    "org": "Kate",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "New here iso Hello! I have never tried these dress but would love to buy a used mom and mini set. Does anyone have a girls 6 and nursing medium set or individual that I can piece together a set?",
     "eligibility": "Open signal; availability not checked",
@@ -1496,9 +1268,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 200,
-    "org": "Rachel",
     "state": "Location not verified",
-    "project": "Same Madison skirt / costume item; size Large requested if the original poster does not secure it.",
     "deadline": "",
     "scope": "Following if OP passes! Need a large!",
     "eligibility": "Conditional — depends on original poster passing",
@@ -1509,9 +1279,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 201,
-    "org": "Katie",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO: large non-nursing heritage patchwork",
     "eligibility": "Open signal; availability not checked",
@@ -1522,9 +1290,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 202,
-    "org": "Nicole",
     "state": "Location not verified",
-    "project": "The Dress Lady nursing / non-nursing dresses",
     "deadline": "",
     "scope": "ISO Medium Nursing Looking for a gift for a friend who hasn’t had the pleasure of trying one of these dresses and I’d like to buy one or two for her.",
     "eligibility": "Open signal; availability not checked",
@@ -1535,9 +1301,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 304,
-    "org": "Kids First",
     "state": "United States",
-    "project": "Community Coalition Rebranding and Website Development",
     "deadline": "18 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1549,9 +1313,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 305,
-    "org": "San Francisco DCYF",
     "state": "California",
-    "project": "Website Development and Data Verification Services",
     "deadline": "16 Jan 2027",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1563,9 +1325,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 309,
-    "org": "IACET (US nonprofit)",
     "state": "United States",
-    "project": "Marketing Strategy and Website Services RFP IACET-2026-MKT-01, Phase 2 website redevelopment",
     "deadline": "21 Dec 2026, 09:00 ET",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1577,9 +1337,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 310,
-    "org": "ODEADOM / French Ministry of Agriculture",
     "state": "France",
-    "project": "Institutional website design, build and launch",
     "deadline": "31 Dec 2026, 17:00 Europe/Paris",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1591,9 +1349,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 311,
-    "org": "Granville County, North Carolina",
     "state": "North Carolina",
-    "project": "Visit Granville Website Experience Reimagined",
     "deadline": "8 Jan 2027, 17:00 ET",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1605,9 +1361,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 312,
-    "org": "City of Madison County, NY",
     "state": "New York",
-    "project": "System of Care Website (RFP 12-26)",
     "deadline": "11 Dec 2026, 09:00",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1619,9 +1373,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 313,
-    "org": "Tourism Regina / City of Regina, Saskatchewan",
     "state": "Saskatchewan, Canada",
-    "project": "TourismRegina.com Website Services",
     "deadline": "22 Dec 2026, 15:00 ET",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1633,9 +1385,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 314,
-    "org": "City of Charlottetown",
     "state": "Prince Edward Island, Canada",
-    "project": "Charlottetown.ca Website Redesign and Redevelopment",
     "deadline": "15 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1647,9 +1397,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 315,
-    "org": "Midland Health",
     "state": "United Kingdom",
-    "project": "Website Developer / Agency Tender",
     "deadline": "4 Dec 2026, 17:00 UK time",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1661,9 +1409,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 316,
-    "org": "CODESRIA",
     "state": "Senegal",
-    "project": "Visual Identity Guidelines and Redesign of the CODESRIA Website",
     "deadline": "4 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1675,9 +1421,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 317,
-    "org": "Six Nations Polytechnic",
     "state": "Ontario, Canada",
-    "project": "Website redesign and development services",
     "deadline": "11 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1689,9 +1433,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 318,
-    "org": "College of Physicians and Surgeons of Newfoundland and Labrador",
     "state": "Newfoundland and Labrador, Canada",
-    "project": "Logo and website redesign",
     "deadline": "21 Dec 2026, 16:00 Newfoundland Time",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1703,9 +1445,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 319,
-    "org": "Ministry of Power",
     "state": "India",
-    "project": "Website AMC, SSL deployment, and website redesign according to GIGW 3 and DBIM 3 guidelines",
     "deadline": "16 Dec 2026, 17:00 (UTC+05:30)",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Indian government tender: check GIGW 3 / DBIM 3 compliance and overseas-bidder rules.",
@@ -1717,9 +1457,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 320,
-    "org": "Financial Services Commission of the British Virgin Islands",
     "state": "British Virgin Islands",
-    "project": "Website Design and Development Services",
     "deadline": "3 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1731,9 +1469,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 321,
-    "org": "City of Loveland",
     "state": "Colorado",
-    "project": "Website Migration and Consolidation Project",
     "deadline": "3 Dec 2026, 14:00 MST",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1745,9 +1481,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 322,
-    "org": "Borough of North Arlington",
     "state": "New Jersey",
-    "project": "Website Coordinator",
     "deadline": "3 Dec 2026, 16:00",
     "scope": "Website coordination and content/administration support. Confirm hours, duties and whether it is an employee or contractor role.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1759,9 +1493,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 323,
-    "org": "Stichting Nuffic",
     "state": "Netherlands",
-    "project": "Website Design, Development and Management",
     "deadline": "3 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1773,9 +1505,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 324,
-    "org": "Infocomm Media Development Authority",
     "state": "Singapore",
-    "project": "Supply and Delivery of Web Services for IMDA's Corporate Website",
     "deadline": "17 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1787,9 +1517,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 325,
-    "org": "Aqaba Special Economic Zone Authority",
     "state": "Jordan",
-    "project": "Design and Development of the Official Website",
     "deadline": "29 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1801,9 +1529,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 326,
-    "org": "Ministerie van Binnenlandse Zaken en Koninkrijksrelaties",
     "state": "Netherlands",
-    "project": "Re-design of Government Career Websites",
     "deadline": "27 Jan 2027, 10:00",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1815,9 +1541,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 327,
-    "org": "Federal Ministry of Transport, Germany",
     "state": "Germany",
-    "project": "Provision and Implementation of a CMS for Procurement Manuals",
     "deadline": "18 Jan 2027",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1829,9 +1553,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 328,
-    "org": "Timpanogos School District",
     "state": "Utah",
-    "project": "K-12 Communication and Website Services (parent, Students, and Public)",
     "deadline": "7 Dec 2026",
     "scope": "Website design, redesign or migration. Scope inferred from the title: check platform, content migration, integrations, accessibility/security standards, training and support in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1843,9 +1565,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 330,
-    "org": "Friends of the Saint Paul Public Library",
     "state": "Minnesota",
-    "project": "WordPress Website Redesign and Ongoing Support",
     "deadline": "18 Jan 2027",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1857,9 +1577,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 331,
-    "org": "City of Oxford, MS",
     "state": "Mississippi",
-    "project": "Municipal Website Design, Hosting, and Maintenance",
     "deadline": "6 Jan 2027",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1871,9 +1589,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 332,
-    "org": "Pennsylvania Housing Finance Agency",
     "state": "Pennsylvania",
-    "project": "Website Redesign, Content Migration, Hosting, and Maintenance",
     "deadline": "6 Jan 2027",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1885,9 +1601,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 333,
-    "org": "Cadent Gas Ltd (UK)",
     "state": "United Kingdom",
-    "project": "Website Services (replacement public website/CMS, hosting/support)",
     "deadline": "18 Dec 2026, 23:59",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1899,9 +1613,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 334,
-    "org": "City of Piedmont, California",
     "state": "California",
-    "project": "Municipal Website Platform, Implementation, Hosting & Support",
     "deadline": "23 Dec 2026, 16:00 PT",
     "scope": "Website hosting, maintenance and support. Scope inferred from the title: check service levels, security, response times and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1913,9 +1625,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 335,
-    "org": "FINCORP / Eswatini Development Finance Corporation",
     "state": "Eswatini",
-    "project": "Website Development, Hosting and Maintenance, FIN-RFP-03/2026",
     "deadline": "13 Jan 2027, 12:00",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1927,9 +1637,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 336,
-    "org": "ILRI (international research institute)",
     "state": "Kenya",
-    "project": "Design, Development and Launch of transformed ilri.org with support/maintenance, ILRI/RFP-017/2026",
     "deadline": "15 Jan 2027, 17:00 EAT",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1941,9 +1649,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 337,
-    "org": "Gauteng Partnership Fund",
     "state": "South Africa",
-    "project": "Website Redesign, Hosting, Support, and Maintenance",
     "deadline": "9 Dec 2026, 11:00",
     "scope": "Website redesign, hosting, support and maintenance for a three-year contract. The compulsory briefing was listed for 19 November 2026; check the official tender pack and erratum for submission requirements.",
     "eligibility": "Compulsory briefing was 19 Nov 2026. Check the tender pack and erratum for submission requirements.",
@@ -1955,9 +1661,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 338,
-    "org": "Office of Public Works",
     "state": "Ireland",
-    "project": "Heritage Ireland Website Development and Maintenance",
     "deadline": "17 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1969,9 +1673,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 339,
-    "org": "Department of Housing, Local Government and Heritage",
     "state": "Ireland",
-    "project": "Website Hosting, Development, Support and Maintenance",
     "deadline": "9 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1983,9 +1685,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 341,
-    "org": "Competition Tribunal",
     "state": "South Africa",
-    "project": "Websites Enhancement, Support & Hosting",
     "deadline": "18 Dec 2026",
     "scope": "Website hosting, maintenance and support. Scope inferred from the title: check service levels, security, response times and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -1997,9 +1697,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 342,
-    "org": "South Coast AQMD / Mobile Source Air Pollution Reduction Review Committee",
     "state": "California",
-    "project": "MSRC website hosting and maintenance",
     "deadline": "8 Dec 2026, 16:00 PT",
     "scope": "Website hosting, maintenance and support. Scope inferred from the title: check service levels, security, response times and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2011,9 +1709,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 343,
-    "org": "Regina School Division No. 4",
     "state": "Saskatchewan, Canada",
-    "project": "Website design, development and hosting services",
     "deadline": "21 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2025,9 +1721,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 344,
-    "org": "California Human Development",
     "state": "California",
-    "project": "Website redesign and ongoing support",
     "deadline": "16 Dec 2026, 17:00 PT",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2039,9 +1733,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 345,
-    "org": "Children’s Trust, Commonwealth of Massachusetts",
     "state": "Massachusetts",
-    "project": "Comprehensive website and communications services (WordPress development/support)",
     "deadline": "8 Jan 2027, 17:00 ET",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2053,9 +1745,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 347,
-    "org": "London North Eastern Railway Limited",
     "state": "United Kingdom",
-    "project": "Web and mobile app development, support, and maintenance",
     "deadline": "7 Dec 2026, 12:00",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2067,9 +1757,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 348,
-    "org": "SIAAP",
     "state": "France",
-    "project": "Website Maintenance and Evolution",
     "deadline": "11 Jan 2027, 16:00",
     "scope": "Website hosting, maintenance and support. Scope inferred from the title: check service levels, security, response times and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2081,9 +1769,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 349,
-    "org": "GIP MDS",
     "state": "France",
-    "project": "CMS Hosting for Net-entreprises.fr",
     "deadline": "15 Jan 2027",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2095,9 +1781,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 350,
-    "org": "Monash City Council",
     "state": "Australia",
-    "project": "City of Monash Website Replacement — Design, Development and Support",
     "deadline": "18 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2109,9 +1793,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 351,
-    "org": "State of Massachusetts",
     "state": "Massachusetts",
-    "project": "Employment and Training Website Hosting, Maintenance, and Operations RFQ",
     "deadline": "4 Dec 2026",
     "scope": "Website hosting, maintenance and support. Scope inferred from the title: check service levels, security, response times and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2123,9 +1805,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 352,
-    "org": "Scotch Plains Township",
     "state": "New Jersey",
-    "project": "Social Media/Public Information/Hosting, Development and Maintenance of Township’s Official Website",
     "deadline": "9 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2137,9 +1817,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 353,
-    "org": "Spring Lake Heights Borough",
     "state": "New Jersey",
-    "project": "Website Design and Maintenance (2027)",
     "deadline": "14 Dec 2026",
     "scope": "Website build or replacement plus hosting and ongoing support. Scope inferred from the title: check platform, migration, service levels, security and contract term in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2151,9 +1829,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 354,
-    "org": "Spokane Airport Board",
     "state": "Washington",
-    "project": "Airport Content Management System and Services",
     "deadline": "15 Dec 2026",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2165,9 +1841,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 355,
-    "org": "UK Sport",
     "state": "United Kingdom",
-    "project": "Digital development partner and CMS platform implementation (DIG0911)",
     "deadline": "11 Dec 2026, 15:00",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2179,9 +1853,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 356,
-    "org": "Ohio Turnpike and Infrastructure Commission",
     "state": "Ohio",
-    "project": "Website and Intranet Redesign and Deployment",
     "deadline": "11 Dec 2026, 17:00 ET",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2193,9 +1865,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 357,
-    "org": "Riigi Tugiteenuste Keskus",
     "state": "Estonia",
-    "project": "VABAK Digital Platform and Community Practice Website Development Services",
     "deadline": "21 Dec 2026",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2207,9 +1877,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 358,
-    "org": "University of Alberta",
     "state": "Alberta, Canada",
-    "project": "Institutional intranet software solution, implementation, and migration",
     "deadline": "11 Jan 2027",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2221,9 +1889,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 359,
-    "org": "Brainport Development NV",
     "state": "Netherlands",
-    "project": "Content Management System for Digital Platform",
     "deadline": "11 Jan 2027, 09:00",
     "scope": "CMS, intranet or digital-platform implementation. Scope inferred from the title: check functionality, integrations, migration, licensing and hosting in the official documents.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2235,9 +1901,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 362,
-    "org": "Accomack-Northampton Planning District Commission",
     "state": "Virginia",
-    "project": "RFI - Full Service Property Management",
     "deadline": "4 Dec 2026",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2249,9 +1913,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 363,
-    "org": "State of Indiana Department of Administration",
     "state": "Indiana",
-    "project": "RFP 27-87884 Real Estate Services (tenant representation, project/facility management, disposition)",
     "deadline": "4 Dec 2026, 3:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2263,11 +1925,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 364,
-    "org": "District of Columbia Housing Authority",
     "state": "Washington, DC",
-    "project": "Parkway Overlook/Arthur Capper Cluster property management for 3 affiliate-owned properties",
     "deadline": "7 Dec 2026, 12:00",
-    "scope": "Property management services for the named DCHA-affiliated properties. The RFP includes transition planning, management plans, staffing, resident services, maintenance coverage, inspections, emergency response and building systems management.",
+    "scope": "Property management services for the named affiliate-owned properties. The RFP includes transition planning, management plans, staffing, resident services, maintenance coverage, inspections, emergency response and building systems management.",
     "eligibility": "Not confirmed. Check with the buyer.",
     "value": "Est. $200,000 to $500,000 per year (three affiliate-owned properties, indicative)",
     "kind": "realestate",
@@ -2277,11 +1937,9 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 365,
-    "org": "District of Columbia Housing Authority",
     "state": "Washington, DC",
-    "project": "Parkway Overlook, 2841 Robinson Place SE (220 units), property management",
     "deadline": "10 Dec 2026, 12:00",
-    "scope": "Property management services for the named DCHA-affiliated properties. The RFP includes transition planning, management plans, staffing, resident services, maintenance coverage, inspections, emergency response and building systems management.",
+    "scope": "Property management services for the named affiliate-owned properties. The RFP includes transition planning, management plans, staffing, resident services, maintenance coverage, inspections, emergency response and building systems management.",
     "eligibility": "Not confirmed. Check with the buyer.",
     "value": "Est. $170,000 to $240,000 per year (220 units at typical $65 to $90 per unit per month) (indicative)",
     "kind": "realestate",
@@ -2291,9 +1949,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 366,
-    "org": "City of Berkeley, CA",
     "state": "California",
-    "project": "Supportive property management, 2111 McKinley Avenue/McKinley House (7 units)",
     "deadline": "15 Dec 2026, 14:00",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2305,9 +1961,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 367,
-    "org": "Austin Peay State University",
     "state": "Tennessee",
-    "project": "27-003 - PSU Owned Rental Property Management RFP",
     "deadline": "16 Dec 2026",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2319,9 +1973,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 368,
-    "org": "City of Phoenix",
     "state": "Arizona",
-    "project": "Housing Property Management and Supportive Services",
     "deadline": "29 Dec 2026, 12:00 AM",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2333,9 +1985,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 369,
-    "org": "Connecticut Housing Finance Authority",
     "state": "Connecticut",
-    "project": "Property Management Services (Request for Proposals)",
     "deadline": "31 Dec 2026",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2347,9 +1997,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 370,
-    "org": "City of Middletown",
     "state": "Connecticut",
-    "project": "Property Management Services for Three City Properties",
     "deadline": "6 Jan 2027",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2361,9 +2009,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 371,
-    "org": "Charter Oak Communities",
     "state": "Connecticut",
-    "project": "Opportunity for Property Management Services RFP",
     "deadline": "15 Jan 2027",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2375,9 +2021,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 372,
-    "org": "Charter Oak Communities/Rippowam Corp. (Stamford Housing Authority affiliate), CT",
     "state": "Connecticut",
-    "project": "Property management for five mixed-income LIHTC properties: Fairgate, Greenfield, Palmer Square, Park 215, and Westwood (384 units",
     "deadline": "15 Jan 2027, 14:00",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2389,9 +2033,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 375,
-    "org": "Walnut Creek, CA",
     "state": "California",
-    "project": "FY27 Affordable Housing Development Loans RFP",
     "deadline": "14 Dec 2026, 17:00",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2403,9 +2045,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 376,
-    "org": "City of Jacksonville, NC",
     "state": "North Carolina",
-    "project": "Court Street/New River waterfront city-owned parcels mixed-use redevelopment",
     "deadline": "18 Dec 2026, 5:00 p.m. EST",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2417,9 +2057,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 377,
-    "org": "City of Richmond, VA",
     "state": "Virginia",
-    "project": "4929 Chamberlayne Ave former school site mixed-use/affordable housing",
     "deadline": "18 Dec 2026, 3:00 p.m. ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2431,9 +2069,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 378,
-    "org": "City of Saint Paul HRA, MN",
     "state": "Minnesota",
-    "project": "Purchase/development of 310 Maria Ave at 3rd St E",
     "deadline": "21 Dec 2026, 4:00 p.m. CT",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2445,9 +2081,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 379,
-    "org": "City of Orlando, FL",
     "state": "Florida",
-    "project": "Silver Star Road residential redevelopment",
     "deadline": "22 Dec 2026, 4:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2459,9 +2093,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 380,
-    "org": "Walnut Creek, CA",
     "state": "California",
-    "project": "FY27 Affordable Development Accelerator Program for predevelopment and entitlement grants up to $100,000",
     "deadline": "Rolling intake from 1 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2473,9 +2105,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 381,
-    "org": "Lancaster County Redevelopment Authority/City of Lancaster, PA",
     "state": "Pennsylvania",
-    "project": "Affordable rental housing development, including new construction or substantial rehabilitation, with HOME gap financing",
     "deadline": "4 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2487,9 +2117,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 382,
-    "org": "City of Belleville",
     "state": "Illinois",
-    "project": "Purchase and Redevelopment of Former City Hall RFP",
     "deadline": "7 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2501,9 +2129,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 383,
-    "org": "City of Taunton",
     "state": "Massachusetts",
-    "project": "Redevelopment of 50 School Street",
     "deadline": "7 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2515,9 +2141,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 384,
-    "org": "City of Dallas",
     "state": "Texas",
-    "project": "Real Estate Master Plan Consulting",
     "deadline": "8 Jan 2027, 07:00 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2529,9 +2153,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 385,
-    "org": "City of Boise",
     "state": "Idaho",
-    "project": "709 N Cole Affordable Housing Development RFP",
     "deadline": "10 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2543,9 +2165,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 386,
-    "org": "City of Santa Ana, CA",
     "state": "California",
-    "project": "Affordable Housing Development, 3rd quarterly round RFP",
     "deadline": "11 Jan 2027, 16:00",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2557,9 +2177,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 387,
-    "org": "City of Santa Clara",
     "state": "California",
-    "project": "Mixed Use Development Project on City-Owned Land in Downtown Santa Clara",
     "deadline": "14 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2571,9 +2189,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 388,
-    "org": "San Diego Housing Commission",
     "state": "California",
-    "project": "Affordable Housing and Permanent Supportive Housing Funding",
     "deadline": "14 Jan 2027, 01:00 AM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2585,9 +2201,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 389,
-    "org": "City and County of San Francisco > Office of Community Investment and Infrastructure",
     "state": "California",
-    "project": "Affordable Housing Development at Mission Bay South Block 12 West",
     "deadline": "15 Jan 2027, 12:00 AM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2599,9 +2213,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 390,
-    "org": "City of Davis",
     "state": "California",
-    "project": "Pacifico Affordable Housing Development 1752 Drew Circle",
     "deadline": "15 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2613,9 +2225,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 391,
-    "org": "Kentucky Housing Corporation",
     "state": "Kentucky",
-    "project": "Single-Family Affordable Housing Development",
     "deadline": "15 Jan 2027, 12:00 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2627,9 +2237,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 392,
-    "org": "Minnesota Housing",
     "state": "Minnesota",
-    "project": "Workforce Housing Development Program (WHDP) RFP for new workforce rental housing in Greater Minnesota and tribal areas",
     "deadline": "19 Jan 2027, 12:00 Central",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2641,9 +2249,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 393,
-    "org": "Township of Mount Laurel",
     "state": "New Jersey",
-    "project": "Redeveloper for Shops of Rancocas Woods Redevelopment Project",
     "deadline": "20 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2655,9 +2261,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 394,
-    "org": "City of North Olmsted, OH",
     "state": "Ohio",
-    "project": "Redevelopment of Pine, Maple and Chestnut Intermediate School sites",
     "deadline": "22 Jan 2027, 4:30 p.m. EST",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2669,9 +2273,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 395,
-    "org": "New York State ESD/OMH",
     "state": "New York",
-    "project": "Six-acre Mohawk Valley Psychiatric Center campus supportive/affordable housing redevelopment",
     "deadline": "1 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2683,9 +2285,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 396,
-    "org": "Northwest Arkansas Regional Airport Authority",
     "state": "Arkansas",
-    "project": "Lease, Redevelopment, and Operation of a Fixed Base Operator (FBO) RFP",
     "deadline": "5 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2697,9 +2297,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 397,
-    "org": "City & Borough of Juneau, AK",
     "state": "Alaska",
-    "project": "Telephone Hill housing redevelopment/public-private partnership",
     "deadline": "11 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2711,9 +2309,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 398,
-    "org": "Pilot Knob Volunteer Fire Department",
     "state": "United States",
-    "project": "Redevelopment of Town Property at 111 W Marion Street RFP",
     "deadline": "16 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2725,9 +2321,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 399,
-    "org": "Tioga County",
     "state": "Pennsylvania",
-    "project": "Purchase and Redevelopment Opportunity RFP",
     "deadline": "16 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2739,9 +2333,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 400,
-    "org": "Town of Middlebury Redevelopment Commission, IN",
     "state": "Indiana",
-    "project": "109 Grand St vacant land",
     "deadline": "25 Feb 2027, 7:00 a.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2753,9 +2345,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 401,
-    "org": "Weslaco Housing Authority, TX",
     "state": "Texas",
-    "project": "RFQ/P 2026-01 developer services for affordable housing development",
     "deadline": "13 May 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2767,9 +2357,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 402,
-    "org": "Logan Terminal Partners LLC",
     "state": "Massachusetts",
-    "project": "Terminal C redevelopment construction manager-at-risk qualifications, Boston Logan Airport",
     "deadline": "4 Dec 2026, 12:00 ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Qualifications must be submitted via the Bid Express portal; the later RFP is for shortlisted firms.",
@@ -2781,9 +2369,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 403,
-    "org": "16 Tech Community Corporation",
     "state": "Indiana",
-    "project": "Lead development partners for Indianapolis innovation district lab/office and hotel projects",
     "deadline": "18 Dec 2026, 14:00 CT",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Current stage is qualifications; ground-lease development structures preferred.",
@@ -2795,9 +2381,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 404,
-    "org": "LIFT JAX, Inc.",
     "state": "Florida",
-    "project": "Eastside neighborhood master plan and real-estate development implementation strategy, Jacksonville",
     "deadline": "8 Jan 2027, 17:00 ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Deadline extended from December 1 to January 8 by November 23 addendum.",
@@ -2809,9 +2393,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 405,
-    "org": "Damascus",
     "state": "Maryland",
-    "project": "Site master plans and design guidelines for Ohio, Michigan and Maryland campuses",
     "deadline": "8 Jan 2027, 17:00 ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Campus real-estate planning/design scope, not brokerage or property management.",
@@ -2823,9 +2405,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 406,
-    "org": "Kentucky Finance and Administration Cabinet",
     "state": "Kentucky",
-    "project": "PR-5951 Invitation to Lease Space (Clark County office space)",
     "deadline": "2 Dec 2026, 10:00 AM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Closes today (2 Dec 2026, 10:00 AM ET). Confirm status.",
@@ -2837,9 +2417,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 407,
-    "org": "U.S. Army Corps of Engineers, Baltimore District",
     "state": "Maryland",
-    "project": "Lease proposal for approximately 2,591 USF commercial retail/office space",
     "deadline": "7 Dec 2026, 11:59 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2851,9 +2429,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 408,
-    "org": "Department of Veterans Affairs",
     "state": "United States",
-    "project": "Real Estate Acquisition Support Services Recompete",
     "deadline": "17 Dec 2026",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2865,9 +2441,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 409,
-    "org": "San Bernardino County, California",
     "state": "California",
-    "project": "RESD127-RES-6530 Lease of office and warehouse space for Human Services",
     "deadline": "17 Dec 2026, 4:00 PM",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2879,9 +2453,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 410,
-    "org": "City of Bradenton, FL",
     "state": "Florida",
-    "project": "Disposition/redevelopment of 101 12th St W",
     "deadline": "21 Dec 2026, 4:30 p.m. EST",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2893,9 +2465,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 411,
-    "org": "Oklahoma Office of Management and Enterprise Services",
     "state": "Oklahoma",
-    "project": "Operator lease for shoeshine concession, State Capitol Building",
     "deadline": "22 Dec 2026",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2907,9 +2477,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 412,
-    "org": "City of Albuquerque MRA, NM",
     "state": "New Mexico",
-    "project": "19th Street vacant city-owned parcel long-term ground lease",
     "deadline": "23 Dec 2026, 5:00 p.m. MST",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2921,9 +2489,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 413,
-    "org": "South Carolina Department of Administration",
     "state": "South Carolina",
-    "project": "Request for Lease Proposal N120-12302026: DJJ office space, Richland or Lexington County",
     "deadline": "30 Dec 2026, 4:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2935,9 +2501,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 414,
-    "org": "City of Hickory, North Carolina",
     "state": "North Carolina",
-    "project": "RFI Lease of West Ramp Hangar W7 at Hickory Regional Airport",
     "deadline": "4 Jan 2027",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2949,9 +2513,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 415,
-    "org": "National Park Service / Cape Cod National Seashore",
     "state": "Massachusetts",
-    "project": "RFP Lease of Armstrong Dune Shack",
     "deadline": "8 Jan 2027, 5:00 PM ET (then rolling Fridays)",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2963,9 +2525,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 416,
-    "org": "County of Colusa, California",
     "state": "California",
-    "project": "RFP Airport Commercial Property Lease",
     "deadline": "11 Jan 2027, 4:30 PM PT",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2977,9 +2537,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 417,
-    "org": "City of Huntsville, Texas",
     "state": "Texas",
-    "project": "RFP 27-10 Airport Hangar 3 Lease",
     "deadline": "12 Jan 2027, 2:00 PM CT",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -2991,9 +2549,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 418,
-    "org": "Jersey City Redevelopment Agency",
     "state": "New Jersey",
-    "project": "Property Acquisition and Redevelopment",
     "deadline": "21 Jan 2027, 09:00 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3005,9 +2561,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 419,
-    "org": "NASA / Michoud Assembly Facility",
     "state": "Louisiana",
-    "project": "Announcement for Proposals: Discovery Park Enhanced Use Lease",
     "deadline": "25 Jan 2027, 5:00 PM ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3019,9 +2573,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 420,
-    "org": "City of Jacksonville / Downtown Investment Authority",
     "state": "Florida",
-    "project": "Snyder Memorial Methodist Church acquisition/redevelopment (property transfer)",
     "deadline": "3 Feb 2027, 5:00 PM ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3033,9 +2585,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 421,
-    "org": "New Jersey Economic Development Authority",
     "state": "New Jersey",
-    "project": "Request for Qualifications and Proposals for the Purchase or Ground Lease to Purchase of the Development of Block 254, Lot 10, 101",
     "deadline": "26 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3047,9 +2597,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 422,
-    "org": "Columbus Metropolitan Housing Authority",
     "state": "Ohio",
-    "project": "RFP 2026-028 National Standards for the Physical Inspection of Real Estate (NSPIRE) Services",
     "deadline": "4 Dec 2026, 11:00 ET",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3061,9 +2609,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 423,
-    "org": "Oregon State Treasury",
     "state": "Oregon",
-    "project": "OIC 1063 Real Estate Portfolio Consultant Services",
     "deadline": "4 Dec 2026, noon",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3075,9 +2621,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 424,
-    "org": "City of Hoboken, NJ",
     "state": "New Jersey",
-    "project": "RFQ/RFP Professional Services: Real Estate Appraiser",
     "deadline": "8 Dec 2026, 11:30 AM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3089,9 +2633,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 425,
-    "org": "Housing Authority of the City of East Point and Fairburn Housing Authority",
     "state": "United States",
-    "project": "RFP 2026-11-01 Real Estate Development Consultant Services",
     "deadline": "8 Dec 2026, 14:00 ET",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3103,9 +2645,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 426,
-    "org": "La Joya Independent School District, Texas",
     "state": "Texas",
-    "project": "RFP 2027-26 Real Estate Broker/Consulting Services",
     "deadline": "11 Dec 2026",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3117,9 +2657,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 427,
-    "org": "Marathon County, WI",
     "state": "Wisconsin",
-    "project": "Title Research Services for tax-delinquent/in-rem foreclosure properties",
     "deadline": "11 Dec 2026, noon",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3131,9 +2669,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 428,
-    "org": "Detroit HRD/PDD/DLBA",
     "state": "Michigan",
-    "project": "Bethune and Oakland mixed-use/commercial development",
     "deadline": "18 Dec 2026",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3145,9 +2681,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 429,
-    "org": "Borough of Rutherford",
     "state": "New Jersey",
-    "project": "Real Estate Tax Appraiser RFP",
     "deadline": "22 Dec 2026",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3159,9 +2693,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 430,
-    "org": "City of Pittsfield, IL",
     "state": "Illinois",
-    "project": "West Industrial Park sale/development",
     "deadline": "30 Dec 2026, 4:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3173,9 +2705,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 431,
-    "org": "City of Pittsfield, IL",
     "state": "Illinois",
-    "project": "Adams Street Properties",
     "deadline": "30 Dec 2026, 4:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3187,9 +2717,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 432,
-    "org": "City of Pittsfield, IL",
     "state": "Illinois",
-    "project": "365th Street property",
     "deadline": "30 Dec 2026, 4:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3201,9 +2729,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 433,
-    "org": "City of Cleveland",
     "state": "Ohio",
-    "project": "East 55th and South Marginal Development Site RFP",
     "deadline": "4 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3215,9 +2741,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 434,
-    "org": "NJEDA, NJ",
     "state": "New Jersey",
-    "project": "Block 254 Lot 10, 101 West Elizabeth Ave, Linden; purchase or ground lease-to-purchase TOD development",
     "deadline": "5 Jan 2027, 2:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3229,9 +2753,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 435,
-    "org": "Pennsylvania Gaming Control Board",
     "state": "Pennsylvania",
-    "project": "PGCB NE PA Real Estate RFP",
     "deadline": "8 Jan 2027",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3243,9 +2765,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 436,
-    "org": "City of Chicago DPD",
     "state": "Illinois",
-    "project": "Courtyard Buildings RFP",
     "deadline": "10 Jan 2027, 11:59 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3257,9 +2777,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 437,
-    "org": "City of Lincoln",
     "state": "Nebraska",
-    "project": "307-Acre Mixed-Use Neighborhood Development",
     "deadline": "12 Jan 2027, 06:00 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3271,9 +2789,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 438,
-    "org": "Tampa-Hillsborough County Expressway Authority",
     "state": "Florida",
-    "project": "Meridian Site Real Estate Development",
     "deadline": "13 Jan 2027, 05:00 PM",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3285,9 +2801,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 439,
-    "org": "City of Rochester, NY",
     "state": "New York",
-    "project": "RFP Title Insurance Services",
     "deadline": "15 Jan 2027, 5:00 PM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3299,9 +2813,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 440,
-    "org": "City of Taunton",
     "state": "Massachusetts",
-    "project": "Sale of 23 Summer Street RFP",
     "deadline": "20 Jan 2027",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3313,9 +2825,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 441,
-    "org": "NJ Transit",
     "state": "United States",
-    "project": "Transit Oriented Development At Liberty State Park Station RFP",
     "deadline": "21 Jan 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3327,9 +2837,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 442,
-    "org": "Utah School & Institutional Trust Lands Administration",
     "state": "Utah",
-    "project": "Spanish Valley South Development Parcel",
     "deadline": "22 Jan 2027, 3:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3341,9 +2849,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 443,
-    "org": "City of Cupertino",
     "state": "California",
-    "project": "FY 2027-28 Notice of Funding Availability (NOFA) and Request for Proposals (RFP)",
     "deadline": "2 Feb 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3355,9 +2861,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 444,
-    "org": "City of Fairborn, OH",
     "state": "Ohio",
-    "project": "reBORN Infill Program: 10 city-owned housing parcels",
     "deadline": "19 Feb 2027, 5:00 p.m.",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3369,9 +2873,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 445,
-    "org": "Carroll County, VA",
     "state": "Virginia",
-    "project": "2027-001-Reassessment",
     "deadline": "1 Mar 2027, 4:00 PM Eastern",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3383,9 +2885,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 446,
-    "org": "City of Madison, WI",
     "state": "Wisconsin",
-    "project": "2002 Zeier Road city-owned parcel mixed-use housing/affordable retail",
     "deadline": "30 Mar 2027, 2:00 p.m. CT",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3397,9 +2897,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 447,
-    "org": "Range Mental Health Center",
     "state": "Minnesota",
-    "project": "Perpich Apartments ownership and operations transition, Hibbing, Minnesota",
     "deadline": "11 Dec 2026, 16:30 CT",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Seeks mission-aligned successor owner/operator or collaborative team; acquisition, affordable housing operations and redevelopment",
@@ -3411,9 +2909,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 448,
-    "org": "Eastern Connecticut Housing Opportunities",
     "state": "Connecticut",
-    "project": "Village Apartments expansion: three residential buildings, 158 new units, Uncasville, Connecticut",
     "deadline": "29 Dec 2026, 13:00 ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Required pre-bid site inspection on 30 Nov 2026 has passed. Confirm with the buyer whether late participation is allowed.",
@@ -3425,9 +2921,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 449,
-    "org": "Habitat for Humanity Saint Louis",
     "state": "Missouri",
-    "project": "Emerging-builder participation in up to six Vandeventer neighborhood homes, St. Louis",
     "deadline": "4 Jan 2027, 17:00 CT",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Construction/development opportunity for qualified emerging builders.",
@@ -3439,9 +2933,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 450,
-    "org": "Area Agency on Aging of Pasco-Pinellas, Inc.",
     "state": "Florida",
-    "project": "Affordable senior housing developer for Congressman Gus Bilirakis Senior Housing, Pasco County, Florida",
     "deadline": "6 Jan 2027, 15:00 ET",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Mandatory letter of intent was due 30 Nov 2026 and has passed. Confirm with the buyer whether late entries are accepted.",
@@ -3453,9 +2945,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 451,
-    "org": "Enterprise Community Partners",
     "state": "United States",
-    "project": "Faith-Based Development Initiative real-estate development consulting roster, Southeastern US",
     "deadline": "Rolling intake",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "RFQ qualifies firms and consultants for future work in AL, FL, GA, NC, SC and TN; placement does not guarantee an award.",
@@ -3467,9 +2957,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 452,
-    "org": "Lake Superior State University",
     "state": "Michigan",
-    "project": "RFP 27-0003 Real Estate Brokerage Services for selective disinvestment",
     "deadline": "4 Dec 2026, 12:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3481,9 +2969,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 453,
-    "org": "Lake Meridian Water District, WA",
     "state": "Washington",
-    "project": "RFQ 26-01 On-Call Professional Land Surveying Services",
     "deadline": "7 Dec 2026, 3:00 PM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3495,9 +2981,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 454,
-    "org": "City of Hoboken, New Jersey",
     "state": "New Jersey",
-    "project": "RFP-26-19 RFQ Professional Services—Real Estate Advisory Services",
     "deadline": "8 Dec 2026, 11:30 AM ET",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3509,9 +2993,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 455,
-    "org": "Florida DOT District Six",
     "state": "Florida",
-    "project": "DOT-ITN-27-6026SD Districtwide Right-of-Way Appraisal Consultant Services",
     "deadline": "8 Dec 2026, 10:00 AM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3523,9 +3005,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 456,
-    "org": "City of Acworth, GA",
     "state": "Georgia",
-    "project": "RFQ 2026-17 Acquisitions and Appraisals — right-of-way acquisition support and appraisal",
     "deadline": "9 Dec 2026, 2:30 PM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3537,9 +3017,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 457,
-    "org": "NYC DCAS",
     "state": "United States",
-    "project": "RFP Appraisal of Real Estate",
     "deadline": "9 Dec 2026, 2:00 PM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3551,9 +3029,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 458,
-    "org": "Dallas County, TX",
     "state": "Texas",
-    "project": "2027-002-7136 Real Estate Appraisal and Related Professional Services",
     "deadline": "10 Dec 2026",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3565,9 +3041,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 459,
-    "org": "City of Crescent City, Florida",
     "state": "Florida",
-    "project": "RFQ 102126 Realty and Realtor Consulting Services (disposition of City-owned properties)",
     "deadline": "11 Dec 2026, 12:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3579,9 +3053,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 460,
-    "org": "Arkansas State University",
     "state": "Arkansas",
-    "project": "RFQ 27-14 Residential and Commercial Brokerage and Marketing Services",
     "deadline": "14 Dec 2026, 11:00 AM CT",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3593,9 +3065,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 461,
-    "org": "City of Gresham, Oregon",
     "state": "Oregon",
-    "project": "RFP 2027-18 On-Call Commercial Real Estate Brokerage Services",
     "deadline": "14 Dec 2026, 4:00 PM PST",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3607,9 +3077,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 462,
-    "org": "Morris County, NJ",
     "state": "New Jersey",
-    "project": "Farmland Appraisal Services",
     "deadline": "17 Dec 2026, 04:00 PM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3621,9 +3089,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 463,
-    "org": "Washington State Department of Transportation",
     "state": "Washington",
-    "project": "RFQQ 2026-1103 Real Estate Brokerage Services (sale of vacant WSDOT land)",
     "deadline": "18 Dec 2026, 5:00 PM PST",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3635,9 +3101,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 464,
-    "org": "City of Conyers, Georgia",
     "state": "Georgia",
-    "project": "Real Estate Brokerage Services for surplus property at 895 Iris Drive SE",
     "deadline": "23 Dec 2026, 3:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3649,9 +3113,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 465,
-    "org": "New Jersey Economic Development Authority",
     "state": "New Jersey",
-    "project": "2025-RERFP-265 Real Estate Brokerage Services (NJ Bioscience Center and other EDA properties)",
     "deadline": "28 Dec 2026, 2:00 PM ET",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3663,9 +3125,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 466,
-    "org": "New Jersey Economic Development Authority",
     "state": "New Jersey",
-    "project": "Real Estate Leasing Brokerage Services",
     "deadline": "28 Dec 2026",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3677,9 +3137,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 467,
-    "org": "Oregon DOT",
     "state": "Oregon",
-    "project": "Statewide On-Call Land Surveying Services, solicitation S-73000-00016353",
     "deadline": "5 Jan 2027, 11:25 AM",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3691,9 +3149,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 468,
-    "org": "City of Claremont, NH",
     "state": "New Hampshire",
-    "project": "Professional real estate firms, commercial brokerages and appraisal services RFQ/RFP",
     "deadline": "11 Jan 2027",
     "scope": "Brokerage, leasing or acquisition/disposition services. Scope inferred from the title: check the assets, transaction duties, fees, licensing and geography.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3705,9 +3161,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 469,
-    "org": "University of North Texas System",
     "state": "Texas",
-    "project": "RFP769-27-974AW Real Estate Advisory Services",
     "deadline": "12 Jan 2027, 2:00 PM CT",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3719,9 +3173,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 470,
-    "org": "Santa Clara Valley Open Space Authority, CA",
     "state": "California",
-    "project": "RFP-2026-14 Land Surveying Services",
     "deadline": "22 Jan 2027, 5:00 PM Pacific",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3733,9 +3185,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 471,
-    "org": "Inland Empire Utilities Agency/prime contractor",
     "state": "California",
-    "project": "Land Surveying and Utility Research Services for purified-water conveyance projects",
     "deadline": "26 Jan 2027",
     "scope": "Valuation, surveying, inspection or advisory services. Scope inferred from the title: check properties, reports, professional registration and insurance.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3747,9 +3197,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 472,
-    "org": "El Paso County Housing Authority, TX",
     "state": "Texas",
-    "project": "Development, construction, and renovation of affordable residential housing",
     "deadline": "2 Jun 2027",
     "scope": "Development, redevelopment, housing or planning opportunity. Scope inferred from the title: check the site, development model, partner capabilities, milestones and eligibility.",
     "eligibility": "Not confirmed. Check with the buyer.",
@@ -3761,9 +3209,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     "id": 473,
-    "org": "Associated Students, Inc., Cal Poly",
     "state": "California",
-    "project": "Contracted facilities maintenance at Solano Campus",
     "deadline": "20 Dec 2026, (time not stated)",
     "scope": "Property or facilities management. Scope inferred from the title: check sites, services, staffing, service standards, reporting and contract term.",
     "eligibility": "Facilities maintenance rather than brokerage or property management; affiliated with a public university.",
