@@ -11,6 +11,7 @@ import type { DemoRequest, GetStartedContext } from './DemoPanel';
  */
 const LIMIT = 3;
 const STORE_KEY = 'sm_landing_searches';
+const EXAMPLES = ['web design in Durban', 'wholesale clothing supplier', 'office space to rent', 'SEO for my online shop'];
 
 interface LiveResult {
   content: string;
@@ -85,76 +86,116 @@ export function LiveSearchPanel({
   const left = Math.max(0, LIMIT - used);
 
   return (
-    <div className="sm-panel">
-      <form className="sm-bar" noValidate onSubmit={(e) => { e.preventDefault(); run(); }}>
-        <label className="sm-visually-hidden" htmlFor={inputId}>Who is looking for what you sell right now?</label>
-        <div className="sm-bar-field">
-          <input
-            id={inputId}
-            className="sm-city"
-            type="text"
-            autoComplete="off"
-            maxLength={140}
-            value={query}
-            placeholder="What do you sell? e.g. web design in Durban"
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button type="submit" className="sm-run" aria-label="Search" disabled={running}>→</button>
-        </div>
-        <p className="sm-side-hint" style={{ margin: 0 }}>
-          {left > 0 ? `${left} of ${LIMIT} free searches left. Real results, no sign-up.` : 'You have used your 3 free searches.'}
+    <div className="sm-ls">
+      <div className="sm-ls-glow" aria-hidden="true" />
+      <div className="sm-ls-card">
+        <p className="sm-ls-eyebrow">
+          <span className="sm-ls-dot" aria-hidden="true" />
+          Live search · real results
         </p>
-        {message && <p className="sm-error" role="alert">{message}</p>}
-      </form>
+        <h2 className="sm-ls-title">Find people who need what you sell, right now.</h2>
 
-      <div className="sm-main" aria-live="polite">
-        {running && <p className="sm-main-label">Searching…</p>}
-        {!running && results && results.length > 0 && (
-          <>
-            <p className="sm-main-label">Live results</p>
-            <h3 className="sm-main-title">People and businesses asking for: {searched}</h3>
-            <ol className="sm-results">
-              {results.map((r, i) => (
-                <li key={i} className="sm-card">
-                  <div className="sm-card-head">
-                    <span className="sm-avatar" aria-hidden="true">•</span>
-                    <div className="sm-card-who">
-                      <strong>
-                        <span className="sm-blur" aria-hidden="true">Organisation name</span>
-                        <span className="sm-visually-hidden">Name hidden until you sign up</span>
-                      </strong>
-                      <span>{r.location || 'Global'}</span>
+        <form className="sm-ls-form" noValidate onSubmit={(e) => { e.preventDefault(); run(); }}>
+          <label className="sm-visually-hidden" htmlFor={inputId}>Who is looking for what you sell right now?</label>
+          <div className="sm-ls-field">
+            <svg className="sm-ls-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              id={inputId}
+              className="sm-ls-input"
+              type="text"
+              autoComplete="off"
+              maxLength={140}
+              value={query}
+              placeholder="What do you sell? e.g. web design in Durban"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button type="submit" className="sm-ls-go" disabled={running}>
+              {running ? 'Searching…' : 'Search'}
+            </button>
+          </div>
+        </form>
+
+        <div className="sm-ls-meta">
+          <div className="sm-ls-chips" aria-label="Example searches">
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" className="sm-ls-chip" onClick={() => setQuery(ex)}>{ex}</button>
+            ))}
+          </div>
+          <span className="sm-ls-pill" aria-label={`${left} of ${LIMIT} free searches left`}>
+            {Array.from({ length: LIMIT }).map((_, i) => (
+              <span key={i} className={i < left ? 'sm-ls-tick sm-ls-tick-on' : 'sm-ls-tick'} aria-hidden="true" />
+            ))}
+            {left > 0 ? `${left} free ${left === 1 ? 'search' : 'searches'} left` : 'Free searches used'}
+          </span>
+        </div>
+
+        {message && <p className="sm-ls-error" role="alert">{message}</p>}
+
+        <div className="sm-ls-results" aria-live="polite">
+          {running && (
+            <ul className="sm-ls-list" aria-label="Loading results">
+              {[0, 1, 2].map((n) => (
+                <li key={n} className="sm-ls-item sm-ls-skel"><span /><span /><span /></li>
+              ))}
+            </ul>
+          )}
+          {!running && results && results.length > 0 && (
+            <>
+              <p className="sm-ls-found">{results.length} people and businesses asking for <strong>{searched}</strong></p>
+              <ul className="sm-ls-list">
+                {results.map((r, i) => (
+                  <li key={i} className="sm-ls-item">
+                    <div className="sm-ls-item-top">
+                      <span className="sm-ls-avatar" aria-hidden="true">
+                        <LockSvg />
+                      </span>
+                      <div className="sm-ls-who">
+                        <span className="sm-ls-name">
+                          <span className="sm-blur" aria-hidden="true">Organisation name</span>
+                          <span className="sm-visually-hidden">Name hidden until you sign up</span>
+                        </span>
+                        <span className="sm-ls-sub">{r.location || 'Global'} · {r.time || 'Recently'}</span>
+                      </div>
+                      <span className="sm-ls-fresh">New</span>
                     </div>
-                  </div>
-                  <blockquote className="sm-post">&ldquo;{r.content}&rdquo;</blockquote>
-                  <div className="sm-card-meta">
-                    <span>
+                    <p className="sm-ls-quote">&ldquo;{r.content}&rdquo;</p>
+                    <div className="sm-ls-locked">
+                      <LockSvg />
                       <span className="sm-blur" aria-hidden="true">https://source-link.example/post</span>
                       <span className="sm-visually-hidden">Source link hidden</span>
-                    </span>
-                    <span>{r.time || 'Recently'}</span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
 
-      <div className="sm-foot">
-        {gate ? (
-          <p><strong>Sign up to keep searching:</strong> 5 searches a day, and a credit package unlocks source links, organisation names and contact details.</p>
-        ) : (
-          <p>Sign up for 5 searches a day. A credit package unlocks source links, organisation names and contact details.</p>
-        )}
-        <button
-          type="button"
-          className="sm-btn sm-btn-primary"
-          onClick={() => onGetStarted({ segment: 'customers', query: searched || query, city: '' })}
-        >
-          {gate ? 'Sign up free' : 'Get started'}
-        </button>
+        <div className="sm-ls-foot">
+          <p>
+            {gate
+              ? <><strong>Sign up to keep searching.</strong> You get 5 searches a day, and any credit pack unlocks source links, names and contact details.</>
+              : <>Sign up for 5 searches a day. Any credit pack unlocks source links, names and contact details.</>}
+          </p>
+          <button
+            type="button"
+            className="sm-ls-cta"
+            onClick={() => onGetStarted({ segment: 'customers', query: searched || query, city: '' })}
+          >
+            {gate ? 'Sign up free' : 'Get started'}
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function LockSvg() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
   );
 }
