@@ -103,10 +103,15 @@ function LeadCard({ lead }: { lead: LeadResult }) {
     <li className="sm-card">
       <div className="sm-card-head">
         <span className="sm-avatar" aria-hidden="true">
-          {initials(lead.name)}
+          •
         </span>
         <div className="sm-card-who">
-          <strong>{lead.name}</strong>
+          <strong>
+            <span className="sm-blur" aria-hidden="true">
+              Organisation name
+            </span>
+            <span className="sm-visually-hidden">Name hidden until you sign up</span>
+          </strong>
           <span>{lead.area}</span>
         </div>
         <span className="sm-intent" data-intent={INTENT_KEY[lead.intent]}>
@@ -115,18 +120,21 @@ function LeadCard({ lead }: { lead: LeadResult }) {
       </div>
       <blockquote className="sm-post">&ldquo;{lead.post}&rdquo;</blockquote>
       <div className="sm-card-meta">
-        <span>{lead.source}</span>
+        <span>
+          <LockIcon />{' '}
+          <span className="sm-blur" aria-hidden="true">
+            https://source-link.example
+          </span>
+          <span className="sm-visually-hidden">Source link hidden</span>
+        </span>
         <span>{lead.when}</span>
       </div>
       <div className="sm-contact">
         <LockIcon />
         <span className="sm-blur" aria-hidden="true">
-          (555) 000-0000
-        </span>
-        <span className="sm-blur" aria-hidden="true">
           name@example.com
         </span>
-        <span className="sm-contact-note">Contact details unlock with a real search</span>
+        <span className="sm-contact-note">Source links unlock with a credit package</span>
       </div>
     </li>
   );
@@ -304,7 +312,7 @@ export function DemoPanel({ request, onGetStarted }: DemoPanelProps) {
           </div>
           <p className="sm-side-hint">
             These are generated samples for the city you type, so you can see the format. Real
-            searches use live data.
+            searches use live data. Names and source links are hidden here and in free searches.
           </p>
         </div>
 
@@ -403,7 +411,7 @@ export function DemoPanel({ request, onGetStarted }: DemoPanelProps) {
       )}
 
       <div className="sm-foot">
-        <p>Everything above is sample data. Real searches are charged from your first search.</p>
+        <p>Everything above is sample data. Create an account for 5 free searches. Source links unlock with a credit package.</p>
         <button
           type="button"
           className="sm-btn sm-btn-primary"
