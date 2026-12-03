@@ -31,6 +31,8 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const [contacts, setContacts] = useState<Record<number, Contact>>({});
   const [balance, setBalance] = useState<number | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
+  const [names, setNames] = useState<Record<string, { org: string; project: string }>>({}); // from Supabase, paid users only
+  const [paid, setPaid] = useState(false); // names stay blurred until the user has bought a credit pack
   const [busy, setBusy] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const bonus = useBonusStatus();
@@ -39,11 +41,15 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const browseListed = () => document.getElementById('opportunity-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const loadAll = useCallback(async () => {
-    const [w, p, u] = await Promise.all([
+    const [w, p, u, h, nm] = await Promise.all([
       supabase.from('wallets').select('balance').maybeSingle(),
       supabase.from('lead_prices').select('lead_group, credits'),
       supabase.rpc('get_my_unlocked_contacts'),
+      supabase.rpc('has_paid_for_credits'),
+      supabase.rpc('get_lead_names'),
     ]);
+    setNames(nm.data && typeof nm.data === 'object' ? (nm.data as Record<string, { org: string; project: string }>) : {});
+    setPaid(h.data === true);
     setBalance((w.data as { balance: number } | null)?.balance ?? 0);
     if (p.data) setPrices(Object.fromEntries((p.data as { lead_group: string; credits: number }[]).map((x) => [x.lead_group, x.credits])));
     if (Array.isArray(u.data)) setContacts(Object.fromEntries((u.data as Contact[]).map((c) => [c.opportunity_id, c])));
@@ -143,19 +149,20 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
             <ol className="sm-results" style={{ minHeight: 0 }}>
               {shown.map((o) => {
                 const c = contacts[o.id];
+                const nm = paid ? names[o.id] : undefined;
                 const price = prices[o.group];
                 return (
                   <li key={o.id} className="sm-card">
                     <div className="sm-card-head">
-                      <span className="sm-avatar" aria-hidden="true">{initials(o.org)}</span>
+                      <span className="sm-avatar" aria-hidden="true">{nm ? initials(nm.org) : '•'}</span>
                       <div className="sm-card-who">
-                        <strong>{o.org}</strong>
+                        <strong>{nm ? nm.org : <span className="sm-blur" aria-hidden="true">Organisation name</span>}</strong>
                         <span>{o.state}</span>
                       </div>
                       <span className="sm-intent" data-intent="ready">{o.dateLabel}</span>
                     </div>
                     <blockquote className="sm-post">
-                      <strong>{o.project}.</strong> {o.scope}
+                      <strong>{nm ? nm.project : <span className="sm-blur" aria-hidden="true">Project name</span>}.</strong> {o.scope}
                     </blockquote>
                     <div className="sm-card-meta">
                       <span>{o.eligibility}</span>
