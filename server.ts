@@ -1466,6 +1466,53 @@ async function startServer() {
     res.json({ status: "ok", engine: "Discovery Engine v4" });
   });
 
+  // Landing page: a REAL search for visitors who have not signed up.
+  // 3 searches per visitor (by IP), plus a hard daily cap across all visitors so one bot
+  // cannot run up the Exa bill. Results are masked server-side: no source link, no id,
+  // no title and no author (the organisation name), because hiding those in the UI alone
+  // would still leak them in the network response.
+  // NOTE: counters live in memory, so they reset when the server restarts or redeploys.
+  const LANDING_SEARCH_LIMIT = 3;
+  const LANDING_DAILY_CAP = 300;
+  const landingUsage = new Map<string, number>();
+  let landingDay = "";
+  let landingToday = 0;
+
+  app.get("/api/landing-search", async (req, res) => {
+    const query = String(req.query.q || "").trim().slice(0, 140);
+    if (query.length < 3) return res.json({ error: "too_short" });
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== landingDay) { landingDay = today; landingToday = 0; landingUsage.clear(); }
+
+    const visitor = String(req.ip || req.socket.remoteAddress || "unknown");
+    const used = landingUsage.get(visitor) ?? 0;
+    if (used >= LANDING_SEARCH_LIMIT) {
+      return res.json({ limitReached: true, used, limit: LANDING_SEARCH_LIMIT });
+    }
+    if (landingToday >= LANDING_DAILY_CAP) {
+      return res.json({ busy: true });
+    }
+
+    try {
+      const found = await performLeadsSearch(query, 5);
+      if (!Array.isArray(found)) return res.json({ busy: true });
+      // Only count searches that actually worked.
+      landingUsage.set(visitor, used + 1);
+      landingToday += 1;
+      const results = found.slice(0, 5).map((r: any) => ({
+        content: r.content,
+        location: r.location,
+        time: r.time,
+        hashtags: r.hashtags,
+      }));
+      return res.json({ results, used: used + 1, limit: LANDING_SEARCH_LIMIT });
+    } catch (error: any) {
+      console.warn("[Server] Landing search error:", error?.message || error);
+      return res.json({ busy: true });
+    }
+  });
+
   // Real-time keyword fetching using the Exa API safely on server-side to hide keys in prod deployment
   app.get("/api/search", async (req, res) => {
     const query = req.query.q as string;
