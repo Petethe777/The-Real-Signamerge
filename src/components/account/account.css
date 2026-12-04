@@ -1,7 +1,7 @@
 /* Styles for the contact sales and login pages. Builds on landing.css (tokens, buttons, nav). */
 
 .sm-account {
-  --sm-field-line: #5b554f;
+  --sm-field-line: #525252;
   --sm-error: #ff8a80;
   min-height: 100vh;
 }
