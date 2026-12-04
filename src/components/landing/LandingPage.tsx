@@ -195,9 +195,6 @@ export default function LandingPage({
           </nav>
           <div className="sm-nav-actions">
             {navExtra && <div className="sm-nav-extra">{navExtra}</div>}
-            <button type="button" className="sm-btn sm-btn-ghost sm-hide-small" onClick={onContactSales}>
-              Contact sales
-            </button>
             <button type="button" className="sm-btn sm-btn-dark" onClick={onSignUp}>
               Sign up
             </button>
@@ -220,10 +217,10 @@ export default function LandingPage({
           </p>
           <div className="sm-hero-actions">
             <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" onClick={() => showDemo()}>
-              Try a demo
+              Try Search
             </button>
             <p className="sm-hero-note">
-              Type any US city below. Real searches, 3 free without signing up. Sign up for 5 a day.
+              Type what you sell below. Real results, 3 free searches without signing up.
             </p>
           </div>
           </div>
@@ -247,7 +244,7 @@ export default function LandingPage({
                     <p className="sm-who-body">{v.body}</p>
                   </div>
                   <button type="button" className="sm-btn sm-btn-light sm-who-btn" onClick={() => showDemo(v.topicId)}>
-                    See an example
+                    Try this search
                   </button>
                 </article>
               ))}
@@ -298,18 +295,18 @@ export default function LandingPage({
 
         <section className="sm-section sm-section-ruled" id="pricing">
           <div className="sm-wrap sm-center">
-            <h2 className="sm-h2">Pricing that follows your choices</h2>
+            <h2 className="sm-h2">Pay with credits, search every day</h2>
             <p className="sm-lede">
-              Your price depends on how many leads you want and which sales specialist you pick.
-              Choose one in the demo to see the numbers, or tell us what you need and we will build
-              a custom plan.
+              Sign up for 5 searches a day. Every credit pack includes searches and unlocks source
+              links, organisation names and contact details. Results are paid for from the credits
+              you buy.
             </p>
             <div className="sm-actions">
               <button type="button" className="sm-btn sm-btn-ghost sm-btn-lg" onClick={() => showDemo()}>
-                Try the pricing demo
+                Try Search
               </button>
-              <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" onClick={onContactSales}>
-                Contact sales
+              <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" onClick={onSignUp}>
+                Sign up
               </button>
             </div>
           </div>
@@ -320,7 +317,7 @@ export default function LandingPage({
             <h2 className="sm-h2 sm-h2-light">See what your future customers are saying right now.</h2>
             <div className="sm-band-actions">
               <button type="button" className="sm-btn sm-btn-light sm-btn-lg" onClick={() => showDemo()}>
-                Try a demo
+                Try Search
               </button>
               <button type="button" className="sm-btn sm-btn-outline-light sm-btn-lg" onClick={onSignUp}>
                 Sign up
@@ -336,9 +333,6 @@ export default function LandingPage({
           <div className="sm-footer-links">
             {footerLinks ?? (
               <>
-                <button type="button" onClick={onContactSales}>
-                  Contact sales
-                </button>
                 <button type="button" onClick={onSignUp}>
                   Sign up
                 </button>
