@@ -1,0 +1,146 @@
+/*
+ * Site-wide black theme. Loaded after index.css and switched on by <html class="dark">.
+ * 1) Re-point the shadcn tokens (keeping the orange brand colour as "primary").
+ * 2) Re-map the fixed light-theme Tailwind colours used all over the pages (bg-white, text-gray-500...)
+ *    so every page ends up with the same black surfaces, soft borders and warm off-white text.
+ * Landing, login, contact-sales and buy-credits take their colours from landing.css / account.css instead.
+ */
+html.dark {
+  color-scheme: dark;
+  --background: #050505;
+  --foreground: #f4f1ec;
+  --card: #111110;
+  --card-foreground: #f4f1ec;
+  --popover: #111110;
+  --popover-foreground: #f4f1ec;
+  --primary: #f06a1d;
+  --primary-foreground: #ffffff;
+  --secondary: #1b1a18;
+  --secondary-foreground: #f4f1ec;
+  --muted: #1b1a18;
+  --muted-foreground: #a39c95;
+  --accent: #1f1c19;
+  --accent-foreground: #f4f1ec;
+  --border: #2a2622;
+  --input: #2a2622;
+  --ring: #f06a1d;
+  --dk-surface: #0e0d0c;
+  --dk-raised: #161513;
+  --dk-hover: #1d1b18;
+  --dk-line: #2a2622;
+  --dk-text: #f4f1ec;
+  --dk-text-2: #c9c2ba;
+  --dk-text-3: #a39c95;
+  --dk-text-4: #7d766f;
+}
+html.dark body { background: #050505; color: #f4f1ec; }
+
+/* Surfaces */
+html.dark .bg-white,
+html.dark .bg-\[\#FDFDFD\],
+html.dark .bg-\[\#FFFFFF\] { background-color: var(--dk-surface); }
+html.dark :is([class*=" bg-white/"], [class^="bg-white/"]) { background-color: rgba(10, 9, 8, 0.82); }
+html.dark .bg-\[\#FAFBFC\],
+html.dark .bg-\[\#F8F9FA\] { background-color: #050505; }
+html.dark .bg-gray-50,
+html.dark .bg-gray-55,
+html.dark .bg-\[\#F9FAFB\],
+html.dark .bg-gray-50\/50 { background-color: var(--dk-raised); }
+html.dark .bg-gray-100,
+html.dark .bg-gray-200 { background-color: var(--dk-hover); }
+html.dark .bg-orange-50 { background-color: rgba(240, 106, 29, 0.12); }
+html.dark .bg-orange-100 { background-color: rgba(240, 106, 29, 0.2); }
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-gray-200:hover,
+html.dark .hover\:bg-muted:hover { background-color: var(--dk-hover); }
+html.dark .hover\:bg-orange-50:hover { background-color: rgba(240, 106, 29, 0.16); }
+
+/* Fixed near-black cards and buttons (they sat on white before) become raised dark surfaces
+   with a thin light edge, so they stay visible on the black page. */
+html.dark .bg-\[\#111\],
+html.dark .bg-black {
+  background-color: #181614;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+html.dark .hover\:bg-black:hover { background-color: #26221e; }
+html.dark .bg-black\/60 { background-color: rgba(0, 0, 0, 0.75); }
+
+/* Text */
+html.dark .text-\[\#111\],
+html.dark .text-\[\#1A1A1A\],
+html.dark .text-black,
+html.dark .text-\[\#1b1816\],
+html.dark .text-gray-950,
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800 { color: var(--dk-text); }
+html.dark .text-gray-750,
+html.dark .text-gray-755,
+html.dark .text-gray-700,
+html.dark .text-zinc-700 { color: var(--dk-text-2); }
+html.dark .text-gray-650,
+html.dark .text-gray-600,
+html.dark .text-gray-550,
+html.dark .text-gray-500,
+html.dark .text-zinc-550,
+html.dark .text-zinc-500 { color: var(--dk-text-3); }
+html.dark .text-gray-400,
+html.dark .text-zinc-400 { color: var(--dk-text-4); }
+html.dark .text-gray-300,
+html.dark .text-zinc-300 { color: #5d5751; }
+html.dark .hover\:text-black:hover { color: #ffffff; }
+
+/* Borders */
+html.dark .border-gray-50,
+html.dark .border-gray-100,
+html.dark .border-gray-150,
+html.dark .border-gray-200,
+html.dark .border-gray-200\/50,
+html.dark .border-zinc-800 { border-color: var(--dk-line); }
+html.dark .hover\:border-gray-200:hover,
+html.dark .hover\:border-gray-300:hover { border-color: #3a352f; }
+html.dark .hover\:border-orange-200:hover { border-color: rgba(240, 106, 29, 0.5); }
+html.dark .divide-gray-100 > :not(:last-child) { border-color: var(--dk-line); }
+
+
+/* ---- Opacity variants and tinted colours of the light theme ---- */
+html.dark :is([class*=" bg-orange-50/"], [class^="bg-orange-50/"]),
+html.dark :is([class*=" bg-orange-100/"], [class^="bg-orange-100/"]) { background-color: rgba(240, 106, 29, 0.1); }
+html.dark :is([class*=" bg-gray-50/"], [class^="bg-gray-50/"]) { background-color: rgba(255, 255, 255, 0.04); }
+html.dark .hover\:bg-orange-50\/20:hover, html.dark .hover\:bg-orange-50\/30:hover,
+html.dark .hover\:bg-orange-50\/10:hover, html.dark .hover\:bg-orange-50\/5:hover { background-color: rgba(240, 106, 29, 0.16); }
+html.dark .hover\:bg-gray-50\/50:hover { background-color: var(--dk-hover); }
+html.dark .hover\:bg-orange-200:hover { background-color: rgba(240, 106, 29, 0.3); }
+html.dark .bg-green-50 { background-color: rgba(34, 197, 94, 0.12); }
+html.dark .bg-red-50, html.dark .bg-red-100 { background-color: rgba(248, 113, 113, 0.12); }
+html.dark .hover\:bg-red-50:hover { background-color: rgba(248, 113, 113, 0.2); }
+html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
+
+html.dark .text-orange-950, html.dark .text-orange-900, html.dark .text-orange-850,
+html.dark .text-orange-800, html.dark .text-orange-800\/80, html.dark .text-orange-750,
+html.dark .text-orange-700, html.dark .text-orange-650 { color: #ffb88a; }
+html.dark .text-amber-950, html.dark .text-amber-900, html.dark .text-amber-800\/80,
+html.dark .text-amber-800, html.dark .text-amber-700 { color: #fcd28a; }
+html.dark .text-green-950, html.dark .text-green-900, html.dark .text-green-700 { color: #86efac; }
+html.dark .text-green-600 { color: #4ade80; }
+html.dark .text-red-700, html.dark .text-red-600, html.dark .text-red-550 { color: #fca5a5; }
+html.dark .text-blue-600 { color: #7db4ff; }
+
+html.dark .border-orange-100, html.dark .border-orange-200,
+html.dark :is([class*=" border-orange-100/"], [class^="border-orange-100/"]) { border-color: rgba(240, 106, 29, 0.3); }
+html.dark .border-red-100, html.dark .hover\:border-red-100:hover { border-color: rgba(248, 113, 113, 0.3); }
+html.dark .border-green-200 { border-color: rgba(34, 197, 94, 0.3); }
+html.dark .divide-gray-50 > :not(:last-child),
+html.dark .divide-gray-100 > :not(:last-child),
+html.dark .divide-orange-100 > :not(:last-child) { border-color: var(--dk-line); }
+
+/* Fade-out gradients that used white */
+html.dark .from-white { --tw-gradient-from: #050505; }
+html.dark :is([class*=" via-white/"], [class^="via-white/"]) { --tw-gradient-via: rgba(5, 5, 5, 0.95); }
+html.dark :is([class*=" to-orange-50/"], [class^="to-orange-50/"]) { --tw-gradient-to: rgba(240, 106, 29, 0.08); }
+
+/* Native form controls and placeholders */
+html.dark input, html.dark textarea, html.dark select { color-scheme: dark; }
+html.dark input::placeholder, html.dark textarea::placeholder { color: var(--dk-text-4); }
