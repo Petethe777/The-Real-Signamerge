@@ -59,7 +59,7 @@ function HomePage() {
         }
         navExtra={
           <>
-            <Link to="/login" className="mr-3 text-sm font-semibold text-[#6b6560] hover:text-[#1b1816]">
+            <Link to="/login" className="mr-3 text-sm font-semibold text-[#a39c95] hover:text-white">
               Log in
             </Link>
           </>
