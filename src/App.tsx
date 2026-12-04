@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useNavigate } from "react-router-dom";
 import AboutPage from "@/app/about/page";
 import Dashboard from "@/components/Dashboard";
@@ -63,18 +62,12 @@ function HomePage() {
             <Link to="/login" className="mr-3 text-sm font-semibold text-[#6b6560] hover:text-[#1b1816]">
               Log in
             </Link>
-            <Link to="/connect-claude">
-              <Button className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-primary shadow-sm hover:bg-orange-100">
-                Connect with Claude
-              </Button>
-            </Link>
           </>
         }
         footerLinks={
           <>
             <Link to="/about">About</Link>
             <Link to="/consulting">Consulting</Link>
-            <Link to="/connect-claude">Connect with Claude</Link>
             <Link to="/login">Log in</Link>
             <button type="button" onClick={() => setIsTermsModalOpen(true)}>
               Terms
