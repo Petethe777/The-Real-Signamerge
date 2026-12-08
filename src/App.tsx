@@ -15,6 +15,7 @@ import LandingPage from "@/components/landing/LandingPage";
 import ContactSalesPage, { ThankYouPage } from "@/components/account/ContactSalesPage";
 import LoginPage from "@/components/account/LoginPage";
 import BuyCreditsPage from "@/components/account/BuyCreditsPage";
+import { PwaHelpers } from "@/components/PwaHelpers";
 
 function HomePage() {
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
@@ -82,8 +83,8 @@ function HomePage() {
 }
 
 export default function App() {
-  return (
-    <Router>
+  return ( 
+    <Router> 
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/contact-sales" element={<ContactSalesPage />} />
