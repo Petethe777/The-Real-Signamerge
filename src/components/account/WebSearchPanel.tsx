@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { CREDIT_PACKS, formatZar } from '@/data/creditPacks';
@@ -117,9 +117,8 @@ export default function WebSearchPanel({ onBrowseListed, hasPackage }: { onBrows
     if (showUpsell) upsellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [showUpsell]);
 
-  const search = async (e: FormEvent) => {
-    e.preventDefault();
-    const q = offering.trim();
+  const runSearch = async (query: string) => {
+    const q = query.trim();
     setError(null);
     if (q.length < 3) return setError({ code: 'invalid_query', text: ERRORS.invalid_query });
     setBusy(true);
@@ -135,6 +134,7 @@ export default function WebSearchPanel({ onBrowseListed, hasPackage }: { onBrows
       }
       setResults((data?.results ?? []) as Found[]);
       setSearched(q);
+      window.dispatchEvent(new Event('sm:search-done'));
       await loadStatus();
     } catch (ex) {
       console.error('discover-search crashed:', ex);
@@ -143,6 +143,27 @@ export default function WebSearchPanel({ onBrowseListed, hasPackage }: { onBrows
       setBusy(false);
     }
   };
+
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    runSearch(offering);
+  };
+
+  // Arriving from the welcome email or the landing page with ?q=...: fill the box straight away,
+  // then run the search once (as soon as the account's search status has loaded) and clean the URL.
+  const [params, setParams] = useSearchParams();
+  const autoRan = useRef(false);
+  const urlQuery = (params.get('q') ?? '').trim();
+  useEffect(() => { if (urlQuery) setOffering(urlQuery); }, [urlQuery]);
+  useEffect(() => {
+    if (!urlQuery || autoRan.current || !status) return;
+    autoRan.current = true;
+    const next = new URLSearchParams(params);
+    next.delete('q');
+    setParams(next, { replace: true });
+    runSearch(urlQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQuery, status]);
 
   const hint = !status
     ? ''
