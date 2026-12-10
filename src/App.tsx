@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from "react-router-dom";
 import AboutPage from "@/app/about/page";
 import Dashboard from "@/components/Dashboard";
@@ -16,7 +17,9 @@ import ContactSalesPage, { ThankYouPage } from "@/components/account/ContactSale
 import LoginPage from "@/components/account/LoginPage";
 import BuyCreditsPage from "@/components/account/BuyCreditsPage";
 import DiscoverPage from "@/components/account/DiscoverPage";
+import EnterPage from "@/components/account/EnterPage";
 import { PwaHelpers } from "@/components/PwaHelpers";
+import { VisitorLinker } from "@/components/VisitorLinker";
 
 function HomePage() {
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
@@ -36,7 +39,7 @@ function HomePage() {
       <LandingPage
         onHome={() => navigate("/")}
         // Both buttons always open the contact sales page, where the real account is created
-        onSignUp={() => navigate("/contact-sales")}
+        onSignUp={(q) => navigate("/contact-sales", q ? { state: { demo: { query: q } } } : undefined)}
         onContactSales={() => navigate("/contact-sales")}
         onGetStarted={async ({ segment, query, salespersonId, quantity }) => {
           // "Find local businesses" has always gone to the review directory
@@ -47,7 +50,7 @@ function HomePage() {
             const { data } = await supabase.auth.getSession();
             signedIn = !!data.session;
           } catch {}
-          if (signedIn) { navigate(`/dashboard?q=${encodeURIComponent(query)}`); return; }
+          if (signedIn) { navigate(`/dashboard?find=${encodeURIComponent(query)}`); return; }
           // Carry the demo choices over so the form can start from them
           navigate("/contact-sales", { state: { demo: { query, salespersonId, quantity } } });
         }}
@@ -61,8 +64,13 @@ function HomePage() {
         }
         navExtra={
           <>
-            <Link to="/login" className="mr-3 text-sm font-semibold text-[#a39c95] hover:text-white">
+            <Link to="/login" className="mr-3 text-sm font-semibold text-[#6b6560] hover:text-[#1b1816]">
               Log in
+            </Link>
+            <Link to="/connect-claude">
+              <Button className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-primary shadow-sm hover:bg-orange-100">
+                Connect with Claude
+              </Button>
             </Link>
           </>
         }
@@ -70,6 +78,7 @@ function HomePage() {
           <>
             <Link to="/about">About</Link>
             <Link to="/consulting">Consulting</Link>
+            <Link to="/connect-claude">Connect with Claude</Link>
             <Link to="/login">Log in</Link>
             <button type="button" onClick={() => setIsTermsModalOpen(true)}>
               Terms
@@ -87,6 +96,7 @@ export default function App() {
   return (
     <Router>
       <PwaHelpers />
+      <VisitorLinker />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/contact-sales" element={<ContactSalesPage />} />
@@ -94,6 +104,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/buy-credits" element={<BuyCreditsPage />} />
         <Route path="/discover" element={<DiscoverPage />} />
+        <Route path="/enter" element={<EnterPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/dashboard" element={<Dashboard />} />
