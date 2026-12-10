@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { searchOpportunities } from '@/lib/searchOpportunities';
+import { logSearch } from '@/lib/visitor';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { OPPORTUNITIES } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
-import WebSearchPanel from './WebSearchPanel';
 
 interface Contact {
   opportunity_id: number;
@@ -18,6 +19,9 @@ interface Contact {
 }
 
 type Kind = 'web' | 'ecommerce' | 'realestate';
+/** Opportunities whose closing date has passed are hidden automatically (ISO dates compare as text). */
+const TODAY = new Date().toISOString().slice(0, 10);
+const LIVE = OPPORTUNITIES.filter((o) => !o.closesOn || o.closesOn >= TODAY);
 const usd = (n: number) => `$${n}`; // 1 credit = 1 USD
 const KIND_LABEL: Record<Kind, string> = { web: 'Web development', ecommerce: 'E-commerce', realestate: 'Real estate' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -31,25 +35,38 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const [contacts, setContacts] = useState<Record<number, Contact>>({});
   const [balance, setBalance] = useState<number | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
-  const [names, setNames] = useState<Record<string, { org: string; project: string }>>({}); // from Supabase, paid users only
-  const [paid, setPaid] = useState(false); // names stay blurred until the user has bought a credit pack
   const [busy, setBusy] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const bonus = useBonusStatus();
   const [kind, setKind] = useState<Kind>('web');
   const [state, setState] = useState('All');
-  const browseListed = () => document.getElementById('opportunity-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Search: ?find=wholesale+sneakers (from the welcome email) fills the box and shows matching opportunities.
+  // Not ?q=, which the old dashboard code reacts to by starting its own backend search.
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const startQ = params.get('find') ?? params.get('q') ?? '';   // also accepts older ?q= links
+  const [q, setQ] = useState(startQ);
+  const [activeQ, setActiveQ] = useState(startQ);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (params.get('focus') === 'search') searchRef.current?.focus(); }, [params]);
+  // A search that arrived from the welcome email or an older link is saved once
+  useEffect(() => { if (startQ) logSearch('email_link', startQ, searchOpportunities(LIVE, startQ).length); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const runSearch = (e?: FormEvent) => {
+    e?.preventDefault();
+    const v = q.trim().slice(0, 120);
+    setActiveQ(v);
+    setParams(v ? { find: v } : {}, { replace: true });
+    if (v) logSearch('opportunities', v, searchOpportunities(LIVE, v).length);
+  };
+  const clearSearch = () => { setQ(''); setActiveQ(''); setParams({}, { replace: true }); };
 
   const loadAll = useCallback(async () => {
-    const [w, p, u, h, nm] = await Promise.all([
+    const [w, p, u] = await Promise.all([
       supabase.from('wallets').select('balance').maybeSingle(),
       supabase.from('lead_prices').select('lead_group, credits'),
       supabase.rpc('get_my_unlocked_contacts'),
-      supabase.rpc('has_paid_for_credits'),
-      supabase.rpc('get_lead_names'),
     ]);
-    setNames(nm.data && typeof nm.data === 'object' ? (nm.data as Record<string, { org: string; project: string }>) : {});
-    setPaid(h.data === true);
     setBalance((w.data as { balance: number } | null)?.balance ?? 0);
     if (p.data) setPrices(Object.fromEntries((p.data as { lead_group: string; credits: number }[]).map((x) => [x.lead_group, x.credits])));
     if (Array.isArray(u.data)) setContacts(Object.fromEntries((u.data as Contact[]).map((c) => [c.opportunity_id, c])));
@@ -64,6 +81,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
     setBusy(null);
     if (error) {
       const m = error.message || '';
+      if (m.includes('insufficient_credits')) { navigate('/buy-credits?from=low'); return; }   // out of credits: show the $20 starter offer
       const msg = m.includes('insufficient_credits')
         ? 'Not enough credits. Use "Buy credits" at the top to top up.'
         : m.includes('contact_not_available')
@@ -78,10 +96,11 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   };
 
   const keyOf = (o: (typeof OPPORTUNITIES)[number]) => (o.kind === 'web' ? o.state.replace(' (verify)', '') : o.group);
-  const ofKind = useMemo(() => OPPORTUNITIES.filter((o) => o.kind === kind), [kind]);
+  const ofKind = useMemo(() => LIVE.filter((o) => o.kind === kind), [kind]);
   const states = useMemo(() => ['All', ...Array.from(new Set(ofKind.map(keyOf)))], [ofKind]);
-  const shown = ofKind.filter((o) => state === 'All' || keyOf(o) === state);
-  const count = (k: Kind) => OPPORTUNITIES.filter((o) => o.kind === k).length;
+  const found = useMemo(() => (activeQ ? searchOpportunities(LIVE, activeQ) : null), [activeQ]);
+  const shown = found ?? ofKind.filter((o) => state === 'All' || keyOf(o) === state);
+  const count = (k: Kind) => LIVE.filter((o) => o.kind === k).length;
 
   return (
     <AccountShell
@@ -92,36 +111,8 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       }
     >
       <div className="sm-panel">
-        <div className="sm-bar sm-hub-bar">
-          <div className="sm-hub-bar-left">
-            <h1 className="sm-main-title" style={{ margin: 0 }}>Search</h1>
-          </div>
-
-          <div className="sm-credits" aria-label="Your credits">
-            <div className="sm-credits-row">
-              <div>
-                <span className="sm-credits-label">Credits</span>
-                <strong className="sm-credits-num">{balance === null ? '…' : balance}</strong>
-              </div>
-              <Link to="/buy-credits" className="sm-btn sm-btn-primary">Buy credits</Link>
-            </div>
-            <span className="sm-side-hint" style={{ margin: 0 }}>1 credit = $1 USD. Credits do not reset each month.</span>
-            {bonus.eligible && bonus.bonuses.length > 0 && (
-              <span className="sm-side-hint" style={{ margin: 0 }}>
-                Welcome offer: {offerText(bonus.bonuses)} on your first purchase{bonus.expiresAt ? `, if you buy within ${timeLeft(bonus.expiresAt)}` : ''}.
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="sm-body" style={{ gridTemplateColumns: '1fr' }}>
-          <div className="sm-main">
-            <WebSearchPanel onBrowseListed={browseListed} hasPackage={paid} />
-          </div>
-        </div>
-
-        <div className="sm-bar" style={{ borderTop: '1px solid rgba(0,0,0,.08)' }}>
-          <h2 className="sm-main-title" style={{ margin: 0 }}>Saved opportunities</h2>
+        <div className="sm-bar">
+          <h1 className="sm-main-title" style={{ margin: 0 }}>Opportunities</h1>
           <div className="sm-examples" role="tablist">
             {(['web', 'realestate', 'ecommerce'] as Kind[]).map((k) => (
               <button
@@ -151,37 +142,81 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
             <p className="sm-side-hint">
               Check each original source before reaching out or bidding. Signals and deadlines require confirmation with the buyer.
             </p>
+            <p className="sm-side-hint">
+              Budgets that start with "Est." are our own estimates from typical contract sizes. They are not figures from the buyer.
+            </p>
           </div>
 
           <div className="sm-main">
-            <p className="sm-main-label" id="opportunity-list">{shown.length} saved opportunities</p>
+            <div className="sm-card" style={{ marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <strong>Credits: {balance === null ? '…' : balance}</strong>
+                <span className="sm-side-hint" style={{ margin: 0 }}>1 credit = $1 USD. Credits do not reset each month.</span>
+                {bonus.eligible && bonus.bonuses.length > 0 && (
+                  <span className="sm-side-hint" style={{ margin: 0, flexBasis: '100%' }}>
+                    Welcome offer: {offerText(bonus.bonuses)} on your first purchase{bonus.expiresAt ? `, if you buy within ${timeLeft(bonus.expiresAt)}` : ''}.
+                  </span>
+                )}
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Link to="/discover" className="sm-btn sm-btn-ghost">Search for more</Link>
+                  <Link to="/buy-credits" className="sm-btn sm-btn-primary">Buy credits</Link>
+                </div>
+              </div>
+            </div>
+            <form onSubmit={runSearch} role="search" style={{ display: 'flex', gap: 8, margin: '0 0 12px' }}>
+              <label htmlFor="opp-search" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>What do you sell?</label>
+              <input
+                id="opp-search"
+                ref={searchRef}
+                className="sm-input"
+                style={{ flex: 1 }}
+                value={q}
+                maxLength={120}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="What do you sell? e.g. wholesale sneakers, web design, property management"
+              />
+              <button type="submit" className="sm-btn sm-btn-primary">Search</button>
+              {activeQ && <button type="button" className="sm-btn sm-btn-ghost" onClick={clearSearch}>Clear</button>}
+            </form>
+            {activeQ && (
+              <p className="sm-side-hint" style={{ margin: '0 0 8px' }}>
+                {shown.length > 0
+                  ? <>Showing {shown.length} opportunities that match “{activeQ}”. Contact details and source links stay locked until you unlock a lead with credits.</>
+                  : <>No saved opportunities match “{activeQ}”. Try fewer or different words, or <Link to="/discover" className="sm-link">search the web for more</Link> (included with the $100 and $250 packs).</>}
+              </p>
+            )}
+            <p className="sm-main-label">{activeQ ? `${shown.length} results` : `${shown.length} opportunities`}</p>
             <ol className="sm-results" style={{ minHeight: 0 }}>
               {shown.map((o) => {
                 const c = contacts[o.id];
-                const nm = paid ? names[o.id] : undefined;
                 const price = prices[o.group];
                 return (
                   <li key={o.id} className="sm-card">
                     <div className="sm-card-head">
-                      <span className="sm-avatar" aria-hidden="true">{nm ? initials(nm.org) : '•'}</span>
+                      <span className="sm-avatar" aria-hidden="true">{initials(o.org)}</span>
                       <div className="sm-card-who">
-                        <strong>{nm ? nm.org : <span className="sm-blur" aria-hidden="true">Organisation name</span>}</strong>
+                        <strong>{o.org}</strong>
                         <span>{o.state}</span>
                       </div>
                       <span className="sm-intent" data-intent="ready">{o.dateLabel}</span>
                     </div>
                     <blockquote className="sm-post">
-                      <strong>{nm ? nm.project : <span className="sm-blur" aria-hidden="true">Project name</span>}.</strong> {o.scope}
+                      <strong>{o.project}.</strong> {o.scope}
                     </blockquote>
+                    {o.whyGood && (
+                      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.5 }}>
+                        <strong>Why it could be worth your time:</strong> {o.whyGood}
+                      </p>
+                    )}
+                    {o.budget && (
+                      <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.5 }}>
+                        <strong>Budget:</strong> {o.budget}
+                      </p>
+                    )}
                     <div className="sm-card-meta">
                       <span>{o.eligibility}</span>
                       {o.value && <span>{o.value}</span>}
                     </div>
-                    {o.why && (
-                      <div className="sm-card-meta">
-                        <span><strong>Why it fits:</strong> {o.why}</span>
-                      </div>
-                    )}
 
                     <div className="sm-contact">
                       {c ? (
@@ -233,7 +268,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
         </div>
 
         <div className="sm-foot">
-          <p>Signed in. Search for new customers, or unlock saved opportunities with credits.</p>
+          <p>Signed in. Pay per lead with credits: unlock only the contacts you want.</p>
           <Link to="/" className="sm-btn sm-btn-ghost">Back to home</Link>
         </div>
       </div>
