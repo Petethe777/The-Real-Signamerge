@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { CREDIT_PACKS, formatZar } from '@/data/creditPacks';
 import { useBonusStatus } from '@/lib/useBonusStatus';
+import { logSearch } from '@/lib/visitor';
 import { AccountShell } from './AccountShell';
 
 interface Found {
@@ -81,12 +82,9 @@ function Upsell({ perDay, bonuses }: { perDay: number; bonuses: Record<number, n
 /** Search for more opportunities on the open web (Exa), beyond the saved list. */
 export default function DiscoverPage() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const startQuery = (params.get('q') ?? '').trim().slice(0, 120);
-  const autoRan = useRef(false);
   const bonus = useBonusStatus();
   const bonuses = bonus.eligible ? Object.fromEntries(bonus.bonuses.map((b) => [b.credits_bought, b.bonus])) : {};
-  const [offering, setOffering] = useState(startQuery);
+  const [offering, setOffering] = useState('');
   const [region, setRegion] = useState<'us' | 'anywhere'>('us');
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,12 +110,13 @@ export default function DiscoverPage() {
     if (showUpsell) upsellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [showUpsell]);
 
-  const runSearch = async (raw: string) => {
-    const q = raw.trim();
+  const search = async (e: FormEvent) => {
+    e.preventDefault();
+    const q = offering.trim();
     setError(null);
     if (q.length < 3) return setError({ code: 'invalid_query', text: ERRORS.invalid_query });
     // Not on a big pack yet: invite them to buy one instead of searching.
-    if (status && !status.free_eligible) return setShowUpsell(true);
+    if (status && !status.free_eligible) { logSearch('dashboard_blocked', q); return setShowUpsell(true); }
 
     setBusy(true);
     setShowUpsell(false);
@@ -126,7 +125,7 @@ export default function DiscoverPage() {
       if (err) {
         let code = 'server_error';
         try { code = (await (err as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (code === 'not_eligible') { setShowUpsell(true); loadStatus(); return; }
+        if (code === 'not_eligible') { logSearch('dashboard_blocked', q); setShowUpsell(true); loadStatus(); return; }
         setError({ code, text: ERRORS[code] ?? '' });
         return;
       }
@@ -139,16 +138,6 @@ export default function DiscoverPage() {
       setBusy(false);
     }
   };
-
-  const search = (e: FormEvent) => { e.preventDefault(); void runSearch(offering); };
-
-  // Arriving from the opportunities page with a typed search: run it once, as soon as we know the user's status.
-  useEffect(() => {
-    if (autoRan.current || !status || startQuery.length < 3) return;
-    autoRan.current = true;
-    void runSearch(startQuery);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
 
   const hint = !status
     ? ''
@@ -195,7 +184,7 @@ export default function DiscoverPage() {
 
           {showUpsell && (
             <div ref={upsellRef}>
-              <Upsell perDay={status?.free_per_day ?? 3} bonuses={bonuses} />
+              <Upsell perDay={status?.free_per_day ?? 5} bonuses={bonuses} />
             </div>
           )}
 
@@ -221,11 +210,14 @@ export default function DiscoverPage() {
               <ol className="sm-results" style={{ minHeight: 0 }}>
                 {results.map((r) => (
                   <li key={r.id} className="sm-card">
-                    <div className="sm-card-head">
+                    <div className="sm-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                       <div className="sm-card-who">
                         <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
-                        <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}{fmtDate(r.published) ? ` · ${fmtDate(r.published)}` : ''}</span>
+                        <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}</span>
                       </div>
+                      {fmtDate(r.published) && (
+                        <span className="sm-side-hint" style={{ margin: 0, whiteSpace: 'nowrap', textAlign: 'right' }}>{fmtDate(r.published)}</span>
+                      )}
                     </div>
                     {r.passages.length > 0 && (
                       <blockquote className="sm-post">
