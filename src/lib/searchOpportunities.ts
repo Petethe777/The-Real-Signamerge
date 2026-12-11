@@ -31,13 +31,13 @@ export function tokens(query: string): string[] {
 }
 
 /** Returns matching opportunities, best match first. Each search word counts once; a word matches if it (or a close synonym) appears. */
-export function searchOpportunities<T extends Opportunity>(list: T[], query: string): T[] {
+export function searchOpportunities<T extends Opportunity & { org?: string; project?: string; whyGood?: string }>(list: T[], query: string): T[] {
   const toks = tokens(query);
   if (!toks.length) return [];
   const need = Math.max(1, Math.ceil(toks.length / 2));
   const scored: { o: T; score: number; i: number }[] = [];
   list.forEach((o, i) => {
-    const hay = `${o.org} ${o.project} ${o.scope} ${o.group} ${o.state} ${o.whyGood ?? ''} ${KIND_WORDS[o.kind]}`.toLowerCase();
+    const hay = `${o.org ?? ''} ${o.project ?? ''} ${o.scope} ${o.group} ${o.state} ${o.whyGood ?? o.why ?? ''} ${KIND_WORDS[o.kind]}`.toLowerCase();
     let score = 0;
     for (const t of toks) {
       const exact = [t, stem(t)];
