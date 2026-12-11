@@ -141,7 +141,7 @@ export default function BuyCreditsPage() {
     >
       <div className="sm-form-card" style={{ maxWidth: 640, margin: '0 auto' }}>
         <h1 className="sm-form-title">Buy credits</h1>
-        <p className="sm-field-hint">1 credit = $1 USD. Credits do not reset each month. Every pack gives you 5 searches a day, with source links, organisation names and contact details. Each result you receive is paid for from your credits.</p>
+        <p className="sm-field-hint">1 credit = $1 USD. Credits do not reset each month. Every pack unlocks source links, organisation names and contact details, paid for from your credits. The $100 and $250 packs also include unlimited web searches every day.</p>
 
         {payment === 'success' && (
           <div className="sm-card" style={{ margin: '12px 0' }} role="status">
