@@ -5,7 +5,7 @@ import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { OPPORTUNITIES } from '@/data/opportunities';
+import { OPPORTUNITIES, type Opportunity } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
 
 interface Contact {
@@ -19,15 +19,17 @@ interface Contact {
 }
 
 type Kind = 'web' | 'ecommerce' | 'realestate';
+/** The public data file only has teaser fields. Names and extras are optional so a missing one can never crash the page. */
+type Lead = Opportunity & { org?: string; project?: string; whyGood?: string; budget?: string; closesOn?: string };
 /** Opportunities whose closing date has passed are hidden automatically (ISO dates compare as text). */
 const TODAY = new Date().toISOString().slice(0, 10);
-const LIVE = OPPORTUNITIES.filter((o) => !o.closesOn || o.closesOn >= TODAY);
+const LIVE: Lead[] = (OPPORTUNITIES as Lead[]).filter((o) => !o.closesOn || o.closesOn >= TODAY);
 const usd = (n: number) => `$${n}`; // 1 credit = 1 USD
 const KIND_LABEL: Record<Kind, string> = { web: 'Web development', ecommerce: 'E-commerce', realestate: 'Real estate' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-const initials = (name: string) =>
-  name.split(' ').map((w) => w[0]).join('').slice(0, 2);
+const initials = (name?: string | null) =>
+  (name ?? '').split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2) || '•';
 
 /** The workspace for signed-up users. Same look as the landing page demo: filters on the left, opportunity cards on the right. */
 export default function OpportunitiesHub({ handleLogout }: { handleLogout: () => void }) {
@@ -195,17 +197,24 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                     <div className="sm-card-head">
                       <span className="sm-avatar" aria-hidden="true">{initials(o.org)}</span>
                       <div className="sm-card-who">
-                        <strong>{o.org}</strong>
+                        <strong>
+                          {o.org ?? (
+                            <>
+                              <span className="sm-blur" aria-hidden="true">Organisation name</span>
+                              <span className="sm-visually-hidden">{o.group}</span>
+                            </>
+                          )}
+                        </strong>
                         <span>{o.state}</span>
                       </div>
                       <span className="sm-intent" data-intent="ready">{o.dateLabel}</span>
                     </div>
                     <blockquote className="sm-post">
-                      <strong>{o.project}.</strong> {o.scope}
+                      {o.project && <strong>{o.project}. </strong>}{o.scope}
                     </blockquote>
-                    {o.whyGood && (
+                    {(o.whyGood ?? o.why) && (
                       <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.5 }}>
-                        <strong>Why it could be worth your time:</strong> {o.whyGood}
+                        <strong>Why it could be worth your time:</strong> {o.whyGood ?? o.why}
                       </p>
                     )}
                     {o.budget && (
