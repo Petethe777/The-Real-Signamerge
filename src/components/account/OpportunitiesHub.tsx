@@ -1,5 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, useSyncExternalStore } from 'react';
 import { searchOpportunities } from '@/lib/searchOpportunities';
+import { understand, warmUpModel, getHelperState, subscribeHelper, type Region } from '@/lib/chatModel';
+import { isSavedOpportunityVisible, stampForSavedLabel, keepFreshResults, stampForPublished, MAX_AGE_DAYS, RFP_MAX_AGE_DAYS } from '@/lib/freshness';
 import { logSearch } from '@/lib/visitor';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,12 +21,22 @@ interface Contact {
   links: { label: string; url: string }[] | null;
 }
 
+/** One live web result from the Supabase `discover-search` function. */
+interface Found { id: string; title: string; url: string; domain: string; published: string | null; passages: string[] }
+type LiveState = 'loading' | 'ok' | 'clarify' | 'not_eligible' | 'limit' | 'error';
+const LIVE_ERRORS: Record<string, string> = {
+  free_limit: 'You have used your free searches for now. They come back within 24 hours.',
+  daily_limit: 'The daily search limit has been reached. Please try again tomorrow.',
+  invalid_query: 'Please describe what you sell in 3 to 120 characters.',
+  not_authenticated: 'Please sign in again.',
+};
+
 type Kind = 'web' | 'ecommerce' | 'realestate';
 /** The public data file only has teaser fields. Names and extras are optional so a missing one can never crash the page. */
-type Lead = Opportunity & { org?: string; project?: string; whyGood?: string; budget?: string; closesOn?: string };
-/** Opportunities whose closing date has passed are hidden automatically (ISO dates compare as text). */
-const TODAY = new Date().toISOString().slice(0, 10);
-const LIVE: Lead[] = (OPPORTUNITIES as Lead[]).filter((o) => !o.closesOn || o.closesOn >= TODAY);
+type Lead = Opportunity & { org?: string; project?: string; whyGood?: string; budget?: string; closesOn?: string; postedOn?: string };
+/** Freshness rules (src/lib/freshness.ts): open RFPs stay while their deadline has not passed;
+ *  buying signals only show if their date is within the last 14 days; anything without a real date is hidden. */
+const LIVE: Lead[] = (OPPORTUNITIES as Lead[]).filter((o) => isSavedOpportunityVisible(o));
 const usd = (n: number) => `$${n}`; // 1 credit = 1 USD
 const KIND_LABEL: Record<Kind, string> = { web: 'Web development', ecommerce: 'E-commerce', realestate: 'Real estate' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -37,7 +49,7 @@ const PAGE = 5;          // results shown per answer before "Show more"
 const SAVED_PAGE = 20;   // cards shown at a time when browsing all saved opportunities
 const RECENT_KEY = 'sm_recent_searches';
 
-interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number }
+interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; offering?: string; region?: Region; clarify?: string }
 const BY_ID = new Map(LIVE.map((o) => [o.id, o] as const));
 
 const readRecent = (): string[] => {
@@ -45,6 +57,30 @@ const readRecent = (): string[] => {
 };
 const saveRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* ignore */ } };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** One live web result, with the date it was published. */
+function LiveCard({ r }: { r: Found }) {
+  const stamp = stampForPublished(r.published);
+  return (
+    <li className="sm-card">
+      <div className="sm-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <div className="sm-card-who">
+          <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
+          <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}</span>
+        </div>
+        {stamp && <span className="sm-side-hint" style={{ margin: 0, whiteSpace: 'nowrap', textAlign: 'right' }}>{stamp}</span>}
+      </div>
+      {r.passages.length > 0 && (
+        <blockquote className="sm-post">
+          {r.passages.map((p, i) => <p key={i} style={{ margin: i ? '6px 0 0' : 0 }}>{p}</p>)}
+        </blockquote>
+      )}
+      <div className="sm-contact">
+        <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
+      </div>
+    </li>
+  );
+}
 
 /** One opportunity. Names and contact details stay hidden until the person unlocks it with credits. */
 function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
@@ -65,7 +101,7 @@ function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
           </strong>
           <span>{o.state}</span>
         </div>
-        <span className="sm-intent" data-intent="ready">{o.dateLabel}</span>
+        <span className="sm-intent" data-intent="ready">{stampForSavedLabel(o.dateLabel)}</span>
       </div>
       <blockquote className="sm-post">
         {o.project && <strong>{o.project}. </strong>}{o.scope}
@@ -142,7 +178,11 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const startQ = (params.get('find') ?? params.get('q') ?? '').trim().slice(0, 120);   // also accepts older ?q= links
   const [q, setQ] = useState('');
   const [turns, setTurns] = useState<Turn[]>(() =>
-    startQ ? [{ id: 1, q: startQ, ids: searchOpportunities(LIVE, startQ).map((o) => o.id), status: 'done', shown: PAGE }] : []);
+    startQ ? [{ id: 1, q: startQ, ids: searchOpportunities(LIVE, startQ).map((o) => o.id), status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }] : []);
+  const startedRef = useRef(false);
+  const turnsRef = useRef<Turn[]>([]);
+  turnsRef.current = turns;
+  const helper = useSyncExternalStore(subscribeHelper, getHelperState);
   const [view, setView] = useState<'chat' | 'saved'>('chat');
   const [drawer, setDrawer] = useState(false);
   const [recent, setRecent] = useState<string[]>(readRecent);
@@ -153,23 +193,57 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const threadRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (params.get('focus') === 'search') composerRef.current?.focus(); }, [params]);
-  // A search that arrived from the welcome email or an older link is saved once
-  useEffect(() => { if (startQ) logSearch('email_link', startQ, searchOpportunities(LIVE, startQ).length); // eslint-disable-next-line react-hooks/exhaustive-deps
+  /** The customer search engine (Supabase `discover-search`, which runs Exa) always runs FIRST.
+   *  Saved opportunities are only shown after it, as extra matches. */
+  const runLive = useCallback(async (id: number, v: string, source: 'opportunities' | 'email_link') => {
+    const patch = (p: Partial<Turn>) => setTurns((all) => all.map((x) => (x.id === id ? { ...x, status: 'done', ...p } : x)));
+    try {
+      // Understand the message first (rules always, the in-browser model when it is ready), using the conversation so far.
+      const history = turnsRef.current
+        .filter((x) => x.id !== id && x.offering)
+        .map((x) => ({ q: x.q, offering: x.offering as string, region: x.region ?? 'us' }));
+      const u = await understand(v, history);
+      if (u.clarify) { patch({ liveState: 'clarify', clarify: u.clarify }); return; }   // nothing to search for: ask, and use no search
+      setTurns((all) => all.map((x) => (x.id === id ? { ...x, offering: u.offering, region: u.region, ids: searchOpportunities(LIVE, u.offering).map((o) => o.id) } : x)));
+
+      const { data, error } = await supabase.functions.invoke('discover-search', { body: { offering: u.offering, region: u.region } });
+      if (error) {
+        let code = 'server_error';
+        try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
+        if (code === 'not_eligible') { logSearch('dashboard_blocked', v); patch({ liveState: 'not_eligible' }); return; }
+        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); return; }
+        patch({ liveState: 'error' });
+        return;
+      }
+      const live = keepFreshResults((data?.results ?? []) as Found[]);
+      logSearch(source, v, live.length);
+      patch({ liveState: 'ok', live });
+      warmUpModel();   // after the first search, quietly get the chat helper ready for the next message
+    } catch {
+      patch({ liveState: 'error' });
+    }
   }, []);
+
+  // A search that arrived from the welcome email (?find=) runs the live search once, on arrival.
+  useEffect(() => {
+    if (!startQ || startedRef.current) return;
+    startedRef.current = true;
+    runLive(1, startQ, 'email_link');
+  }, [startQ, runLive]);
 
   const submit = (value: string) => {
     const v = value.trim().slice(0, 120);
     if (!v) return;
+    if (turns.some((t) => t.status === 'thinking')) return;   // one search at a time
     const ids = searchOpportunities(LIVE, v).map((o) => o.id);
     const id = Date.now();
-    setTurns((t) => [...t, { id, q: v, ids, status: 'thinking', shown: PAGE }]);
+    setTurns((t) => [...t, { id, q: v, ids, status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }]);
     setQ(''); setView('chat'); setDrawer(false);
     if (composerRef.current) composerRef.current.style.height = 'auto';
     setParams({ find: v }, { replace: true });
-    logSearch('opportunities', v, ids.length);
     const next = [v, ...recent.filter((r) => r.toLowerCase() !== v.toLowerCase())].slice(0, 8);
     setRecent(next); saveRecent(next);
-    window.setTimeout(() => setTurns((t) => t.map((x) => (x.id === id ? { ...x, status: 'done' } : x))), reducedMotion() ? 0 : 600);
+    runLive(id, v, 'opportunities');
   };
   const newSearch = () => {
     setTurns([]); setQ(''); setView('chat'); setDrawer(false); setParams({}, { replace: true });
@@ -252,11 +326,13 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
             <button type="button" className="sm-chat-iconbtn sm-chat-close" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={18} /></button>
           </div>
 
-          <nav className="sm-chat-nav">
-            <button type="button" className="sm-chat-navitem" aria-current={view === 'saved' ? 'page' : undefined} onClick={() => { setView('saved'); setDrawer(false); }}>
-              <Bookmark size={16} aria-hidden="true" /> Saved opportunities <span>{LIVE.length}</span>
-            </button>
-          </nav>
+          {LIVE.length > 0 && (
+            <nav className="sm-chat-nav">
+              <button type="button" className="sm-chat-navitem" aria-current={view === 'saved' ? 'page' : undefined} onClick={() => { setView('saved'); setDrawer(false); }}>
+                <Bookmark size={16} aria-hidden="true" /> Saved opportunities <span>{LIVE.length}</span>
+              </button>
+            </nav>
+          )}
 
           <p className="sm-chat-label">Recent searches</p>
           <div className="sm-chat-recent">
@@ -323,7 +399,9 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                     <button key={c} type="button" className="sm-chat-chip" onClick={() => submit(c)}>{c}</button>
                   ))}
                 </div>
-                <button type="button" className="sm-chat-linkbtn" onClick={() => setView('saved')}>Or browse all {LIVE.length} saved opportunities</button>
+                {LIVE.length > 0 && (
+                  <button type="button" className="sm-chat-linkbtn" onClick={() => setView('saved')}>Or browse all {LIVE.length} saved opportunities</button>
+                )}
               </div>
             ) : (
               <div className="sm-chat-col" aria-live="polite">
@@ -337,26 +415,53 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                         <div className="sm-chat-bot-body">
                           {t.status === 'thinking' ? (
                             <p className="sm-chat-typing" role="status" aria-label="Searching"><i /><i /><i /></p>
-                          ) : list.length > 0 ? (
-                            <>
-                              <p className="sm-chat-msg">
-                                I found <strong>{list.length}</strong> saved {list.length === 1 ? 'opportunity' : 'opportunities'} asking for “{t.q}”.
-                                {list.length > PAGE ? ` Here are the first ${Math.min(t.shown, list.length)}.` : ''}
-                              </p>
-                              <ol className="sm-results" style={{ minHeight: 0 }}>{list.slice(0, t.shown).map(card)}</ol>
-                              {list.length > t.shown && (
-                                <button type="button" className="sm-btn sm-btn-ghost sm-chat-more"
-                                  onClick={() => setTurns((all) => all.map((x) => (x.id === t.id ? { ...x, shown: x.shown + PAGE } : x)))}>
-                                  Show {Math.min(PAGE, list.length - t.shown)} more
-                                </button>
-                              )}
-                              <p className="sm-chat-note">Contact details and source links stay locked until you unlock a lead with credits.</p>
-                            </>
                           ) : (
-                            <p className="sm-chat-msg">
-                              I could not find saved opportunities for “{t.q}”. Try fewer or different words, or{' '}
-                              <Link to="/discover" className="sm-link">search the web for more</Link> (included with the $100 and $250 packs).
-                            </p>
+                            <>
+                              {/* 1. The customer search engine comes first */}
+                              {t.liveState === 'clarify' && <p className="sm-chat-msg">{t.clarify}</p>}
+                              {t.liveState === 'ok' && t.live.length > 0 && (
+                                <>
+                                  <p className="sm-chat-msg">
+                                    I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).
+                                  </p>
+                                  <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveCard r={r} /></Fragment>)}</ol>
+                                  <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
+                                </>
+                              )}
+                              {t.liveState === 'ok' && t.live.length === 0 && (
+                                <p className="sm-chat-msg">
+                                  I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
+                                  {t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
+                                </p>
+                              )}
+                              {t.liveState === 'not_eligible' && (
+                                <p className="sm-chat-msg">
+                                  Live web search is included with the $100 and $250 credit packs. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                </p>
+                              )}
+                              {t.liveState === 'limit' && <p className="sm-chat-msg">{t.liveError}</p>}
+                              {t.liveState === 'error' && (
+                                <p className="sm-chat-msg">The search did not work this time, and it was not counted. Please try again in a moment.</p>
+                              )}
+
+                              {/* 2. Saved opportunities come second, only when some match */}
+                              {list.length > 0 && (
+                                <>
+                                  <p className="sm-chat-msg" style={{ marginTop: 16 }}>
+                                    Also in our saved opportunities: <strong>{list.length}</strong> {list.length === 1 ? 'match' : 'matches'} for “{t.offering ?? t.q}”.
+                                    {list.length > PAGE ? ` Here are the first ${Math.min(t.shown, list.length)}.` : ''}
+                                  </p>
+                                  <ol className="sm-results" style={{ minHeight: 0 }}>{list.slice(0, t.shown).map(card)}</ol>
+                                  {list.length > t.shown && (
+                                    <button type="button" className="sm-btn sm-btn-ghost sm-chat-more"
+                                      onClick={() => setTurns((all) => all.map((x) => (x.id === t.id ? { ...x, shown: x.shown + PAGE } : x)))}>
+                                      Show {Math.min(PAGE, list.length - t.shown)} more
+                                    </button>
+                                  )}
+                                  <p className="sm-chat-note">Contact details and source links stay locked until you unlock a lead with credits.</p>
+                                </>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
@@ -378,10 +483,13 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                 maxLength={120}
                 onChange={(e) => { setQ(e.target.value); grow(e.target); }}
                 onKeyDown={onKey}
-                placeholder="What do you sell?"
+                placeholder={turns.length > 0 ? 'Narrow it down, or search for something else' : 'What do you sell?'}
               />
               <button type="submit" className="sm-chat-send" aria-label="Search" disabled={!q.trim()}><ArrowUp size={20} /></button>
             </form>
+            {helper.status === 'loading' && (
+              <p className="sm-chat-fine" role="status">Getting the chat helper ready ({helper.progress}%). You can keep searching meanwhile.</p>
+            )}
             <p className="sm-chat-fine">
               Check each original source before reaching out or bidding. Budgets that start with “Est.” are our own estimates, not figures from the buyer.
             </p>
