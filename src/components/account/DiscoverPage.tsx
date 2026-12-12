@@ -5,6 +5,7 @@ import { CREDIT_PACKS, formatZar } from '@/data/creditPacks';
 import { useBonusStatus } from '@/lib/useBonusStatus';
 import { logSearch } from '@/lib/visitor';
 import { AccountShell } from './AccountShell';
+import { MAX_AGE_DAYS, RFP_MAX_AGE_DAYS, keepFreshResults, stampForPublished } from '@/lib/freshness';
 
 interface Found {
   id: string;
@@ -25,11 +26,9 @@ const ERRORS: Record<string, string> = {
 /** Errors where the search itself did not work: point people at the opportunities we already list. */
 const BROKEN = new Set(['search_failed', 'not_configured', 'server_error']);
 
-const fmtDate = (iso: string | null) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+/** Time stamp shown on every result, e.g. "3 Dec 2026 · 9 days ago". */
+const fmtDate = (iso: string | null) => stampForPublished(iso);
+
 
 const UPSELL_CSS = `
 @keyframes smUpsellIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -129,7 +128,7 @@ export default function DiscoverPage() {
         setError({ code, text: ERRORS[code] ?? '' });
         return;
       }
-      setResults((data?.results ?? []) as Found[]);
+      setResults(keepFreshResults((data?.results ?? []) as Found[]));
       setSearched(q);
       await loadStatus();
     } catch {
@@ -205,7 +204,9 @@ export default function DiscoverPage() {
           {results && (
             <>
               <p className="sm-main-label">
-                {results.length === 0 ? `No results for "${searched}". Try describing it differently.` : `${results.length} results for "${searched}"`}
+                {results.length === 0
+                  ? `No results from the last ${MAX_AGE_DAYS} days for "${searched}" (${RFP_MAX_AGE_DAYS} days for RFPs). Try describing it differently.`
+                  : `${results.length} results for "${searched}", all from the last ${MAX_AGE_DAYS} days (RFPs: ${RFP_MAX_AGE_DAYS})`}
               </p>
               <ol className="sm-results" style={{ minHeight: 0 }}>
                 {results.map((r) => (
