@@ -22,6 +22,7 @@ const ERRORS: Record<string, string> = {
   daily_limit: 'The daily search limit has been reached. Please try again tomorrow.',
   invalid_query: 'Please describe what you sell in 3 to 120 characters.',
   not_authenticated: 'Please sign in again.',
+  not_eligible: 'Search is not available on your account right now. Please try again shortly.',
 };
 /** Errors where the search itself did not work: point people at the opportunities we already list. */
 const BROKEN = new Set(['search_failed', 'not_configured', 'server_error']);
@@ -114,9 +115,6 @@ export default function DiscoverPage() {
     const q = offering.trim();
     setError(null);
     if (q.length < 3) return setError({ code: 'invalid_query', text: ERRORS.invalid_query });
-    // Not on a big pack yet: invite them to buy one instead of searching.
-    if (status && !status.free_eligible) { logSearch('dashboard_blocked', q); return setShowUpsell(true); }
-
     setBusy(true);
     setShowUpsell(false);
     try {
@@ -124,7 +122,6 @@ export default function DiscoverPage() {
       if (err) {
         let code = 'server_error';
         try { code = (await (err as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (code === 'not_eligible') { logSearch('dashboard_blocked', q); setShowUpsell(true); loadStatus(); return; }
         setError({ code, text: ERRORS[code] ?? '' });
         return;
       }
@@ -140,9 +137,7 @@ export default function DiscoverPage() {
 
   const hint = !status
     ? ''
-    : status.free_eligible
-      ? `${status.free_left} of ${status.free_per_day} searches left today.`
-      : 'Search is included with the $100 and $250 credit packs.';
+    : `${status.free_left} of ${status.free_per_day} searches left today.`;
 
   return (
     <AccountShell
