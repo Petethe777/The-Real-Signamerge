@@ -1,20 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { CREDIT_PACKS, formatZar } from '@/data/creditPacks';
 import { useBonusStatus } from '@/lib/useBonusStatus';
 import { logSearch } from '@/lib/visitor';
 import { AccountShell } from './AccountShell';
+import { LiveResultCard, type Found } from './LiveResultCard';
 import { MAX_AGE_DAYS, RFP_MAX_AGE_DAYS, keepFreshResults, stampForPublished } from '@/lib/freshness';
 
-interface Found {
-  id: string;
-  title: string;
-  url: string;
-  domain: string;
-  published: string | null;
-  passages: string[];
-}
 interface Status { free_eligible: boolean; free_left: number; free_per_day: number; min_credits: number }
 
 const ERRORS: Record<string, string> = {
@@ -92,6 +85,9 @@ export default function DiscoverPage() {
   const [showUpsell, setShowUpsell] = useState(false);
   const [results, setResults] = useState<Found[] | null>(null);
   const [searched, setSearched] = useState('');
+  const [price, setPrice] = useState(2);                       // credits to reveal one hidden result (from the database)
+  const [unlocking, setUnlocking] = useState<string | null>(null);
+  const [unlockErrors, setUnlockErrors] = useState<Record<string, string>>({});
   const upsellRef = useRef<HTMLDivElement>(null);
 
   const loadStatus = useCallback(async () => {
@@ -126,6 +122,7 @@ export default function DiscoverPage() {
         return;
       }
       setResults(keepFreshResults((data?.results ?? []) as Found[]));
+      if (Number(data?.unlock_price) > 0) setPrice(Number(data.unlock_price));
       setSearched(q);
       await loadStatus();
     } catch {
@@ -133,6 +130,25 @@ export default function DiscoverPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Pay credits to reveal the name, the source and the link of ONE result. Nothing is charged if anything goes wrong. */
+  const unlock = async (r: Found) => {
+    setUnlocking(r.id);
+    setUnlockErrors((e) => ({ ...e, [r.id]: '' }));
+    const { data, error: err } = await supabase.rpc('unlock_search_result', { p_result_key: r.id });
+    setUnlocking(null);
+    if (err) {
+      const m = err.message || '';
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { navigate('/buy-credits?from=low'); return; }
+      const msg = m.includes('result_not_available')
+        ? 'This result has expired. Please search again. You have not been charged.'
+        : 'Something went wrong. You have not been charged. Please try again.';
+      setUnlockErrors((e) => ({ ...e, [r.id]: msg }));
+      return;
+    }
+    const row = data as Omit<Found, 'id' | 'locked'>;
+    setResults((all) => (all ?? []).map((x) => (x.id === r.id ? { ...x, ...row, id: r.id, locked: false } : x)));
   };
 
   const hint = !status
@@ -205,27 +221,17 @@ export default function DiscoverPage() {
               </p>
               <ol className="sm-results" style={{ minHeight: 0 }}>
                 {results.map((r) => (
-                  <li key={r.id} className="sm-card">
-                    <div className="sm-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                      <div className="sm-card-who">
-                        <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
-                        <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}</span>
-                      </div>
-                      {fmtDate(r.published) && (
-                        <span className="sm-side-hint" style={{ margin: 0, whiteSpace: 'nowrap', textAlign: 'right' }}>{fmtDate(r.published)}</span>
-                      )}
-                    </div>
-                    {r.passages.length > 0 && (
-                      <blockquote className="sm-post">
-                        {r.passages.map((p, i) => <p key={i} style={{ margin: i ? '6px 0 0' : 0 }}>{p}</p>)}
-                      </blockquote>
-                    )}
-                    <div className="sm-contact">
-                      <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
-                    </div>
-                  </li>
+                  <Fragment key={r.id}>
+                    <LiveResultCard r={r} price={price} busy={unlocking === r.id} error={unlockErrors[r.id]} onUnlock={unlock} />
+                  </Fragment>
                 ))}
               </ol>
+              {results.some((r) => r.locked) && (
+                <p className="sm-side-hint">
+                  Names and sources are hidden. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
+                  <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                </p>
+              )}
               <p className="sm-side-hint">
                 These are public web pages that match your search. They are signals, not guaranteed buyers. Check each page before you reach out.
               </p>
