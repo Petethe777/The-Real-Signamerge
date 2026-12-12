@@ -1,0 +1,255 @@
+// Conversational layer for the customer search.
+//
+//   message  ->  understand()  ->  { offering, region }  ->  Exa (via the Supabase `discover-search` function)
+//
+// Two layers, so search never depends on the model:
+//   1. RULES (instant, always on): strip chatter ("hey, can you find me customers for my ..."), spot "anywhere" / "US",
+//      ask a question when the message has nothing to search for, and handle simple follow-ups ("only in Texas").
+//   2. SMOLLM2 (optional, runs in the visitor's browser): rewrites messy or follow-up messages into a clean search phrase.
+//      It downloads in the background AFTER the first search. Until it is ready, or if it is unsupported, too slow,
+//      or gives an answer that fails the checks below, the rules result is used. It never sees search results and never
+//      writes anything shown as a fact: it only proposes the search phrase, which is sanitised and shown to the user.
+
+export const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
+
+export type Region = 'us' | 'anywhere';
+export interface Past { q: string; offering: string; region: Region }
+export interface Understood { offering: string; region: Region; clarify?: string; by: 'rules' | 'model' }
+
+const MAX_LEN = 120;
+
+// ---------------------------------------------------------------------------------------------------------------
+// 1. Rules
+// ---------------------------------------------------------------------------------------------------------------
+const STOP = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'you', 'your', 'are', 'our', 'who', 'what', 'need', 'needs', 'want', 'wants',
+  'looking', 'find', 'sell', 'sells', 'buy', 'any', 'all', 'can', 'some', 'have', 'has', 'get', 'out', 'there', 'them', 'they', 'but',
+  'hey', 'hello', 'hiya', 'please', 'thanks', 'thank', 'help', 'would', 'could', 'like', 'just', 'only', 'also', 'plus', 'instead',
+  'customers', 'customer', 'clients', 'client', 'buyers', 'buyer', 'leads', 'lead', 'businesses', 'business', 'companies', 'company',
+]);
+
+const LEAD_INS: RegExp[] = [
+  /^(hi|hello|hey|hiya|howzit|good (morning|afternoon|evening))\b[\s,!.:-]*/i,
+  /^(so|ok|okay|right|well|um+|uh+)\b[\s,!.:-]*/i,
+  /^(please|kindly)\b[\s,]*/i,
+  /^(can|could|would|will) you( please)?\s+/i,
+  /^(i|we)(\s+(really|just|kind of|basically))?\s+(want|need|would like|'d like)( you)? to\s+/i,
+  /^(i|we)(\s+am|\s+are|'m|'re)?\s*(looking|searching|hunting) for\s+(more\s+)?(customers|clients|buyers|leads|businesses|companies|stores|shops|retailers)\s*(who|that|which)?\s*(need|want|buy|are looking for|are asking for)?\s*(for)?\s*/i,
+  /^(find|search( for)?|look( up| for)?|get|show)( me)?( some| any| all| more)?(\s+(customers|clients|buyers|leads|businesses|companies|stores|shops|retailers))?(\s+(who|that|which)(\s+(need|needs|want|wants|buy|buys|are looking for|are asking for))?)?(\s+(for|of))?\s+/i,
+  /^who\s+(needs|wants|buys|is\s+(buying|looking for|asking for))\s+/i,
+  /^(my|our)\s+(business|company|store|shop|brand)(\s+(sells|supplies|makes|offers|does))?\s+/i,
+  /^(i|we)\s+(sell|supply|make|manufacture|produce|offer|provide|stock|wholesale|distribute|import|export|do|run|have)\b\s*(?:(?:a|an|some|the|many|lots of)\s+)?/i,
+  /^(my|our|the)\s+/i,
+];
+const TRAILING = /(?:[\s,.;:!?-]+(?:please|thanks|thank you|asap|instead))*[\s,.;:!?-]*$/i;
+
+const ANYWHERE = /\b(worldwide|world wide|anywhere( in the world)?|global(ly)?|international(ly)?|any country|outside (of )?(the )?(us|usa|states))\b/gi;
+const US_ONLY = /\b(usa|u\.s\.a?\.?|united states|america|american|us only|in the us)\b/gi;
+
+const wordsOf = (s: string) => s.split(/\s+/).filter(Boolean);
+const contentTokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !STOP.has(t));
+const stem = (t: string) => (t.length > 4 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t);
+
+/** Same character rules as the Supabase function, so what we send is what it will accept. */
+export function sanitizeOffering(s: string): string {
+  const cleaned = s.replace(/[^\p{L}\p{N}\s,.'&/+-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (cleaned.length <= MAX_LEN) return cleaned;
+  const cut = cleaned.slice(0, MAX_LEN);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 3)).trim();
+}
+
+function stripChatter(message: string): string {
+  let s = message.trim();
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (const re of LEAD_INS) {
+      const next = s.replace(re, '');
+      if (next !== s) { s = next; changed = true; }
+    }
+    if (!changed) break;
+  }
+  return s.replace(TRAILING, '').trim();
+}
+
+const REPLACE_START = /^(?:(?:what about|how about|instead|actually|try|switch to|now (?:search|look|find)(?: for)?)\b[\s,:-]*)+/i;
+const COMBINE_START = /^(?:(?:only|just|and|also|plus|but|make it|narrow(?: it)?(?: down)?(?: to)?|filter(?: by)?|focus on|something)\b[\s,:-]*)+/i;
+const COMBINE_PLACE = /^(?:in|near|around|from)\b/i;   // "in Texas": kept as part of the phrase
+
+const HELP_Q = /^(help|how (does|do|can)|what (is|are|do|can)|who are you|why)\b/i;
+const CLARIFY_EMPTY = 'Tell me what you sell and I will look for businesses asking for it right now. For example: “wholesale sneakers”, “custom hoodies” or “website design”.';
+const CLARIFY_HELP = 'I search the open web for businesses that recently asked for what you sell. Tell me your product or service, then you can keep talking to narrow it down, for example “only in Texas” or “anywhere”.';
+
+/** From a long chatty sentence, take what they make or sell: "we make gluten free cakes for events" -> "gluten free cakes". */
+function extractSellPhrase(text: string): string | null {
+  const m = text.match(/\b(?:sell|sells|make|makes|supply|supplies|stock|stocks|produce|produces|manufacture|manufactures|offer|offers|provide|provides)\s+(?:(?:a|an|some|the|many|lots of)\s+)?([^,.;]+?)(?=\s+(?:for|to|in|at|from|and then|so|but|because|that|which)\b|[,.;]|$)/i);
+  if (!m) return null;
+  const phrase = wordsOf(m[1]).slice(0, 6).join(' ');
+  return contentTokens(phrase).length ? phrase : null;
+}
+
+export function understandByRules(message: string, history: Past[] = []): Understood {
+  const prev = history.length ? history[history.length - 1] : null;
+  let text = message.trim();
+
+  // Region words are consumed here, so they steer the search instead of polluting the phrase.
+  let region: Region = prev?.region ?? 'us';
+  if (ANYWHERE.test(text)) { region = 'anywhere'; text = text.replace(ANYWHERE, ' '); }
+  ANYWHERE.lastIndex = 0;
+  if (US_ONLY.test(text)) { region = 'us'; text = text.replace(US_ONLY, ' '); }
+  US_ONLY.lastIndex = 0;
+
+  const asked = message.trim();
+  if (HELP_Q.test(asked) && wordsOf(asked).length <= 6) return { offering: '', region, clarify: CLARIFY_HELP, by: 'rules' };
+  text = stripChatter(text.replace(/\s+/g, ' '));
+
+  let mode: 'new' | 'replace' | 'combine' = 'new';
+  if (prev) {
+    if (REPLACE_START.test(text)) { mode = 'replace'; text = text.replace(REPLACE_START, ''); }
+    else if (COMBINE_START.test(text) || COMBINE_PLACE.test(text)) { mode = 'combine'; text = text.replace(COMBINE_START, ''); }
+    text = stripChatter(text);
+  }
+  text = text.replace(/[?!]+$/g, '').trim();
+  if (mode === 'new' && wordsOf(text).length > 8) text = extractSellPhrase(text) ?? text;
+
+  if (contentTokens(text).length === 0) {
+    // Nothing new to search for. If they only changed the region ("anywhere"), re-use the last phrase.
+    if (prev && region !== prev.region) return { offering: prev.offering, region, by: 'rules' };
+    return { offering: '', region, clarify: HELP_Q.test(asked) ? CLARIFY_HELP : CLARIFY_EMPTY, by: 'rules' };
+  }
+
+  const offering = sanitizeOffering(mode === 'combine' && prev ? `${prev.offering} ${text}` : text);
+  if (offering.length < 3) return { offering: '', region, clarify: CLARIFY_EMPTY, by: 'rules' };
+  return { offering, region, by: 'rules' };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2. Checking what the model says. Anything that fails these checks is thrown away.
+// ---------------------------------------------------------------------------------------------------------------
+/** Returns a safe search phrase, or null if the model's answer cannot be trusted. */
+export function acceptModelPhrase(raw: string | null | undefined, message: string, history: Past[] = []): string | null {
+  if (!raw) return null;
+  let line = String(raw).split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+  line = line.replace(/^(search( phrase)?|query|phrase|answer|output)\s*[:\-]\s*/i, '').replace(/^["'“”‘’`]+|["'“”‘’`.!?]+$/g, '').trim();
+  line = sanitizeOffering(line);
+  if (line.length < 3) return null;
+  const words = wordsOf(line);
+  if (words.length < 1 || words.length > 10) return null;
+  if (/https?:|www\.|@/.test(line)) return null;
+
+  // Grounding: the phrase may only use ideas the owner actually wrote (this message or the previous search).
+  const allowed = new Set([...contentTokens(message), ...history.flatMap((h) => contentTokens(h.offering + ' ' + h.q))].map(stem));
+  const out = contentTokens(line);
+  if (out.length === 0) return null;
+  const grounded = out.filter((t) => allowed.has(stem(t))).length / out.length;
+  return grounded >= 0.6 ? line : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 3. The model (browser only, loaded lazily, optional)
+// ---------------------------------------------------------------------------------------------------------------
+export type HelperStatus = 'idle' | 'loading' | 'ready' | 'unsupported' | 'failed';
+export interface HelperState { status: HelperStatus; progress: number }
+
+let state: HelperState = { status: 'idle', progress: 0 };
+const listeners = new Set<() => void>();
+const setState = (next: HelperState) => { state = next; listeners.forEach((l) => l()); };
+export const getHelperState = () => state;
+export const subscribeHelper = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; };
+
+// deno-lint-ignore no-explicit-any
+let pipePromise: Promise<any> | null = null;
+
+function helperAllowed(): boolean {
+  if (typeof window === 'undefined' || typeof WebAssembly === 'undefined') return false;
+  try { if (localStorage.getItem('sm_helper') === 'off') return false; } catch { /* ignore */ }
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+  if (nav.deviceMemory && nav.deviceMemory < 4) return false;                                   // too little memory for a 360M model
+  if (nav.connection?.saveData) return false;                                                   // visitor asked to save data
+  if (['slow-2g', '2g', '3g'].includes(nav.connection?.effectiveType ?? '')) return false;     // do not spend their mobile data
+  return true;
+}
+
+/** Starts downloading the model in the background (once). Safe to call many times. Never throws. */
+export function warmUpModel(): void {
+  if (pipePromise || state.status === 'unsupported' || state.status === 'failed') return;
+  if (!helperAllowed()) { setState({ status: 'unsupported', progress: 0 }); return; }
+  setState({ status: 'loading', progress: 0 });
+  const files = new Map<string, { loaded: number; total: number }>();
+  pipePromise = (async () => {
+    const { pipeline, env } = await import('@huggingface/transformers');
+    env.allowLocalModels = false;      // models come from the Hugging Face hub, never from our own server
+    env.useBrowserCache = true;        // downloaded once, then reused from the browser cache
+    return pipeline('text-generation', MODEL_ID, {
+      dtype: 'q4',
+      device: 'wasm',
+      // deno-lint-ignore no-explicit-any
+      progress_callback: (p: any) => {
+        if (p?.status === 'progress' && p.file && p.total) {
+          files.set(p.file, { loaded: p.loaded ?? 0, total: p.total });
+          let loaded = 0, total = 0;
+          files.forEach((f) => { loaded += f.loaded; total += f.total; });
+          if (total > 0) setState({ status: 'loading', progress: Math.min(99, Math.round((loaded / total) * 100)) });
+        }
+      },
+    });
+  })();
+  pipePromise.then(
+    () => setState({ status: 'ready', progress: 100 }),
+    (e) => { console.warn('[search helper] could not load, using simple search instead:', e?.message || e); setState({ status: 'failed', progress: 0 }); },
+  );
+}
+
+const SYSTEM =
+  'You rewrite a business owner\'s message into a short web-search phrase for the product or service they sell. ' +
+  'Reply with ONLY the phrase, 2 to 8 words, no quotes, no explanation. ' +
+  'Never add products, places or facts the owner did not say. ' +
+  'If a previous search is given and the new message refines it, merge them into one phrase. If it changes topic, use only the new topic.';
+
+const EXAMPLES: { role: 'user' | 'assistant'; content: string }[] = [
+  { role: 'user', content: 'Previous search: (none)\nMessage: hey so I run a small shop and mostly sell handmade soy candles, who might want to buy in bulk?' },
+  { role: 'assistant', content: 'handmade soy candles bulk' },
+  { role: 'user', content: 'Previous search: wholesale sneakers\nMessage: actually only the ones in Texas' },
+  { role: 'assistant', content: 'wholesale sneakers Texas' },
+  { role: 'user', content: 'Previous search: wholesale sneakers\nMessage: what about hoodies instead' },
+  { role: 'assistant', content: 'hoodies' },
+];
+
+let queue: Promise<unknown> = Promise.resolve();
+const sleep = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
+
+async function askModel(message: string, history: Past[]): Promise<string | null> {
+  if (state.status !== 'ready' || !pipePromise) return null;
+  const prev = history.length ? history[history.length - 1].offering : '(none)';
+  const run = async (): Promise<string | null> => {
+    try {
+      const pipe = await pipePromise;
+      const out = await pipe(
+        [{ role: 'system', content: SYSTEM }, ...EXAMPLES, { role: 'user', content: `Previous search: ${prev}\nMessage: ${message.slice(0, 300)}` }],
+        { max_new_tokens: 24, do_sample: false },
+      );
+      const first = Array.isArray(out) ? out[0] : out;
+      const g = Array.isArray(first) ? first[0]?.generated_text : first?.generated_text;
+      return typeof g === 'string' ? g : (g?.at?.(-1)?.content ?? null);
+    } catch (e) {
+      console.warn('[search helper] generation failed:', (e as Error)?.message || e);
+      return null;
+    }
+  };
+  // One generation at a time, and never wait more than 12 seconds for it.
+  const job = queue.then(run, run);
+  queue = job.catch(() => null);
+  return Promise.race([job, sleep(12000)]);
+}
+
+/** Main entry: what should we search for, given this message and the conversation so far? */
+export async function understand(message: string, history: Past[] = []): Promise<Understood> {
+  const rules = understandByRules(message, history);
+  if (rules.clarify) return rules;
+
+  // Short, plain messages are already clean. Use the model only for chatty messages and follow-ups.
+  const messy = wordsOf(message).length > 6 || history.length > 0;
+  if (!messy) return rules;
+
+  const phrase = acceptModelPhrase(await askModel(message, history), message, history);
+  return phrase ? { offering: phrase, region: rules.region, by: 'model' } : rules;
+}
