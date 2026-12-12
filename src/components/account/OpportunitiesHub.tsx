@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, useSyncExternalStore } from 'react';
 import { searchOpportunities } from '@/lib/searchOpportunities';
+import { LiveResultCard, type Found } from './LiveResultCard';
 import { understand, warmUpModel, getHelperState, subscribeHelper, type Region } from '@/lib/chatModel';
 import { isSavedOpportunityVisible, stampForSavedLabel, keepFreshResults, stampForPublished, MAX_AGE_DAYS, RFP_MAX_AGE_DAYS } from '@/lib/freshness';
 import { logSearch } from '@/lib/visitor';
@@ -21,8 +22,6 @@ interface Contact {
   links: { label: string; url: string }[] | null;
 }
 
-/** One live web result from the Supabase `discover-search` function. */
-interface Found { id: string; title: string; url: string; domain: string; published: string | null; passages: string[] }
 type LiveState = 'loading' | 'ok' | 'clarify' | 'limit' | 'error';
 const LIVE_ERRORS: Record<string, string> = {
   free_limit: 'You have used your free searches for now. They come back within 24 hours.',
@@ -50,7 +49,7 @@ const PAGE = 5;          // results shown per answer before "Show more"
 const SAVED_PAGE = 20;   // cards shown at a time when browsing all saved opportunities
 const RECENT_KEY = 'sm_recent_searches';
 
-interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; offering?: string; region?: Region; clarify?: string }
+interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; unlockPrice?: number; offering?: string; region?: Region; clarify?: string }
 const BY_ID = new Map(LIVE.map((o) => [o.id, o] as const));
 
 const readRecent = (): string[] => {
@@ -58,30 +57,6 @@ const readRecent = (): string[] => {
 };
 const saveRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* ignore */ } };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/** One live web result, with the date it was published. */
-function LiveCard({ r }: { r: Found }) {
-  const stamp = stampForPublished(r.published);
-  return (
-    <li className="sm-card">
-      <div className="sm-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-        <div className="sm-card-who">
-          <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
-          <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}</span>
-        </div>
-        {stamp && <span className="sm-side-hint" style={{ margin: 0, whiteSpace: 'nowrap', textAlign: 'right' }}>{stamp}</span>}
-      </div>
-      {r.passages.length > 0 && (
-        <blockquote className="sm-post">
-          {r.passages.map((p, i) => <p key={i} style={{ margin: i ? '6px 0 0' : 0 }}>{p}</p>)}
-        </blockquote>
-      )}
-      <div className="sm-contact">
-        <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
-      </div>
-    </li>
-  );
-}
 
 /** One opportunity. Names and contact details stay hidden until the person unlocks it with credits. */
 function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
@@ -181,6 +156,8 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
   const [turns, setTurns] = useState<Turn[]>(() =>
     startQ ? [{ id: 1, q: startQ, ids: searchOpportunities(LIVE, startQ).map((o) => o.id), status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }] : []);
   const startedRef = useRef(false);
+  const [liveBusy, setLiveBusy] = useState<string | null>(null);
+  const [liveErrors, setLiveErrors] = useState<Record<string, string>>({});
   const turnsRef = useRef<Turn[]>([]);
   turnsRef.current = turns;
   const helper = useSyncExternalStore(subscribeHelper, getHelperState);
@@ -217,7 +194,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       }
       const live = keepFreshResults((data?.results ?? []) as Found[]);
       logSearch(source, v, live.length);
-      patch({ liveState: 'ok', live });
+      patch({ liveState: 'ok', live, unlockPrice: Number(data?.unlock_price) > 0 ? Number(data.unlock_price) : 2 });
       warmUpModel();   // after the first search, quietly get the chat helper ready for the next message
     } catch {
       patch({ liveState: 'error' });
@@ -294,6 +271,28 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
     const row = data as Contact & { balance: number };
     setContacts((prev) => ({ ...prev, [id]: row }));
     setBalance(row.balance);
+  };
+
+  /** Pay credits to reveal the name, source and link of ONE live result. Nothing is charged if anything goes wrong. */
+  const unlockLive = async (turnId: number, r: Found) => {
+    setLiveBusy(r.id);
+    setLiveErrors((e) => ({ ...e, [r.id]: '' }));
+    const { data, error } = await supabase.rpc('unlock_search_result', { p_result_key: r.id });
+    setLiveBusy(null);
+    if (error) {
+      const m = error.message || '';
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { navigate('/buy-credits?from=low'); return; }
+      const msg = m.includes('result_not_available')
+        ? 'This result has expired. Please search again. You have not been charged.'
+        : 'Something went wrong. You have not been charged. Please try again.';
+      setLiveErrors((e) => ({ ...e, [r.id]: msg }));
+      return;
+    }
+    const row = data as Omit<Found, 'id' | 'locked'> & { balance: number };
+    setTurns((all) => all.map((t) => (t.id === turnId
+      ? { ...t, live: t.live.map((x) => (x.id === r.id ? { ...x, ...row, id: r.id, locked: false } : x)) }
+      : t)));
+    if (typeof row.balance === 'number') setBalance(row.balance);
   };
 
   const keyOf = (o: Lead) => (o.kind === 'web' ? o.state.replace(' (verify)', '') : o.group);
@@ -424,7 +423,12 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                                   <p className="sm-chat-msg">
                                     I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).
                                   </p>
-                                  <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveCard r={r} /></Fragment>)}</ol>
+                                  <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} /></Fragment>)}</ol>
+                                  {t.live.some((r) => r.locked) && (
+                                    <p className="sm-chat-note">
+                                      Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                    </p>
+                                  )}
                                   <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
                                 </>
                               )}
