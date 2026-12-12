@@ -23,12 +23,13 @@ interface Contact {
 
 /** One live web result from the Supabase `discover-search` function. */
 interface Found { id: string; title: string; url: string; domain: string; published: string | null; passages: string[] }
-type LiveState = 'loading' | 'ok' | 'clarify' | 'not_eligible' | 'limit' | 'error';
+type LiveState = 'loading' | 'ok' | 'clarify' | 'limit' | 'error';
 const LIVE_ERRORS: Record<string, string> = {
   free_limit: 'You have used your free searches for now. They come back within 24 hours.',
   daily_limit: 'The daily search limit has been reached. Please try again tomorrow.',
   invalid_query: 'Please describe what you sell in 3 to 120 characters.',
   not_authenticated: 'Please sign in again.',
+  not_eligible: 'Search is not available on your account right now. Please try again shortly.',
 };
 
 type Kind = 'web' | 'ecommerce' | 'realestate';
@@ -210,7 +211,6 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       if (error) {
         let code = 'server_error';
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (code === 'not_eligible') { logSearch('dashboard_blocked', v); patch({ liveState: 'not_eligible' }); return; }
         if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); return; }
         patch({ liveState: 'error' });
         return;
@@ -432,11 +432,6 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                                 <p className="sm-chat-msg">
                                   I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
                                   {t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
-                                </p>
-                              )}
-                              {t.liveState === 'not_eligible' && (
-                                <p className="sm-chat-msg">
-                                  Live web search is included with the $100 and $250 credit packs. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
                                 </p>
                               )}
                               {t.liveState === 'limit' && <p className="sm-chat-msg">{t.liveError}</p>}
