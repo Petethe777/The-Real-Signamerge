@@ -36,7 +36,7 @@ export default defineConfig(({mode}) => {
           // Only the app itself is saved for offline use. Supabase, Yoco, Exa and your server's API are never cached,
           // so logged-in data and payments always come live from the network.
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
-          globIgnores: ['google*.html', 'Peter Profile.png'],
+          globIgnores: ['google*.html', 'Peter Profile.png', '**/transformers.web-*.js', '**/ort-wasm-*'],   // the chat helper model code is fetched only when it is used
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: '/index.html',
           // These belong to your Express server, not the website, so they must never be answered with the app shell.
