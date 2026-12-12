@@ -8,10 +8,12 @@ interface AccountShellProps {
   children: ReactNode;
   /** Optional link or button shown at the right of the header. */
   navAction?: ReactNode;
+  /** Full-width page body (the chat-style search). */
+  wide?: boolean;
 }
 
 /** Shared page frame for the contact sales and login pages. Reuses the landing page look. */
-export function AccountShell({ children, navAction }: AccountShellProps) {
+export function AccountShell({ children, navAction, wide }: AccountShellProps) {
   return (
     <div className="sm-landing sm-account">
       <header className="sm-nav">
@@ -25,7 +27,7 @@ export function AccountShell({ children, navAction }: AccountShellProps) {
           <div className="sm-nav-actions">{navAction}</div>
         </div>
       </header>
-      <main className="sm-account-main">{children}</main>
+      <main className={`sm-account-main${wide ? ' sm-account-main--wide' : ''}`}>{children}</main>
     </div>
   );
 }
