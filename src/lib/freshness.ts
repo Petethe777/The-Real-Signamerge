@@ -124,10 +124,10 @@ export function stampForPublished(iso: string | null | undefined, now: number = 
 }
 
 /** Keeps only live results inside the window (14 days, or 30 for RFPs). Undated results are removed. */
-export function keepFreshResults<T extends { published: string | null; title?: string; url?: string; passages?: string[] }>(
+export function keepFreshResults<T extends { published: string | null; title?: string; url?: string | null; passages?: string[]; is_rfp?: boolean }>(
   list: T[],
   now: number = Date.now(),
 ): T[] {
   return list.filter((r) =>
-    !!freshPublishedDate(r.published, looksLikeRfp(r.title, r.url, (r.passages ?? []).join(' ')), now));
+    !!freshPublishedDate(r.published, r.is_rfp ?? looksLikeRfp(r.title, r.url, (r.passages ?? []).join(' ')), now));
 }
