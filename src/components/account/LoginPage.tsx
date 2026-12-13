@@ -114,6 +114,9 @@ export default function LoginPage() {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
+            <Link to="/forgot-password" className="sm-link" style={{ alignSelf: 'flex-end', fontSize: '0.875rem' }}>
+              Forgot password?
+            </Link>
           </div>
 
           {error && (
