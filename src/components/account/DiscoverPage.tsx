@@ -228,7 +228,7 @@ export default function DiscoverPage() {
               </ol>
               {results.some((r) => r.locked) && (
                 <p className="sm-side-hint">
-                  Names and sources are hidden. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
+                  Names and sources are blurred. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
                   <Link to="/buy-credits" className="sm-link">See the packs</Link>.
                 </p>
               )}
