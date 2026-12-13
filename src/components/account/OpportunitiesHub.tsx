@@ -426,7 +426,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                                   <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} /></Fragment>)}</ol>
                                   {t.live.some((r) => r.locked) && (
                                     <p className="sm-chat-note">
-                                      Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                      Names and sources are blurred. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
                                     </p>
                                   )}
                                   <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
