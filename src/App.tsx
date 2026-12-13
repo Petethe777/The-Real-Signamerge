@@ -15,6 +15,8 @@ import ReviewDirectoryPage from "@/app/about/reviews/page";
 import LandingPage from "@/components/landing/LandingPage";
 import ContactSalesPage, { ThankYouPage } from "@/components/account/ContactSalesPage";
 import LoginPage from "@/components/account/LoginPage";
+import ForgotPasswordPage from "@/components/account/ForgotPasswordPage";
+import ResetPasswordPage from "@/components/account/ResetPasswordPage";
 import BuyCreditsPage from "@/components/account/BuyCreditsPage";
 import DiscoverPage from "@/components/account/DiscoverPage";
 import EnterPage from "@/components/account/EnterPage";
@@ -102,6 +104,8 @@ export default function App() {
         <Route path="/contact-sales" element={<ContactSalesPage />} />
         <Route path="/thank-you" element={<ThankYouPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/buy-credits" element={<BuyCreditsPage />} />
         <Route path="/discover" element={<DiscoverPage />} />
         <Route path="/enter" element={<EnterPage />} />
