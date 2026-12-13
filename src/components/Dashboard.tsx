@@ -3982,6 +3982,12 @@ export default function Dashboard() {
                             </div>
                           </div>
 
+                          <div className="text-right -mt-2">
+                            <Link to="/forgot-password" className="text-xs font-bold text-primary hover:underline">
+                              Forgot password?
+                            </Link>
+                          </div>
+
                           {authError && (
                             <p className="text-xs font-bold text-red-500 ml-1 select-text">{authError}</p>
                           )}
