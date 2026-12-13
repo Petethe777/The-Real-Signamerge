@@ -7,6 +7,13 @@ import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { searchDataset } from "./src/data/customerSearchDataset.js";
+import {
+  MAX_AGE_DAYS,
+  RFP_MAX_AGE_DAYS,
+  looksLikeRfp,
+  freshPublishedDate,
+  stampFor,
+} from "./src/lib/freshness.js";
 
 // MCP Server SDK imports
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -562,6 +569,9 @@ async function performLeadsSearch(query: string, targetCount: number = 20): Prom
           type: "auto",
           numResults: requestedResults,
           excludeDomains: NON_LEAD_DOMAINS,
+          // Freshness: only ask Exa for pages published inside the widest allowed window
+          // (30 days, for RFPs). Normal results are then cut to 14 days below.
+          startPublishedDate: new Date(Date.now() - RFP_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString(),
           contents: {
             text: { maxCharacters: 300, includeHtmlTags: false },
             highlights: false,
@@ -596,13 +606,24 @@ async function performLeadsSearch(query: string, targetCount: number = 20): Prom
   const validUrlResults = rawResults.filter((r: any) => typeof r?.url === "string" && /^https:\/\/.+/i.test(r.url));
   console.log(`[Exa Search] After valid-URL filter: ${validUrlResults.length} (dropped ${rawResults.length - validUrlResults.length})`);
 
+  const now = Date.now();
+  let droppedUndated = 0;
+  let droppedStale = 0;
+
   const results = validUrlResults
     .map((r: any, idx: number) => {
       // Classify: is this a buyer (lead) or a provider?
       const classification = classifyResultAsLeadOrProvider(r);
-      
       const content = (r.text || r.title || "").trim().slice(0, 400);
       const score = r.score || (1 - (idx / rawResults.length)); // Exa relevance score (descending)
+
+      // Freshness: no usable date = not shown. RFPs may be up to 30 days old, everything else 14.
+      const isRfp = looksLikeRfp(r.title, r.text, r.url);
+      const published = freshPublishedDate(r.publishedDate, isRfp, now);
+      if (!published) {
+        if (r.publishedDate) droppedStale++; else droppedUndated++;
+        return null;
+      }
 
       return {
         id: r.id || `exa-${idx}`,
@@ -610,22 +631,26 @@ async function performLeadsSearch(query: string, targetCount: number = 20): Prom
         content,
         title: r.title || "",
         author: r.author || null,
-        publishedDate: r.publishedDate || null,
+        publishedDate: published.toISOString(),
+        isRfp,
         relevanceScore: score,
         classification, // 'lead', 'provider', or 'unknown'
         location: detectedCountry
           ? detectedCountry.replace(/\b\w/g, c => c.toUpperCase())
           : "Global",
-        time: r.publishedDate
-          ? new Date(r.publishedDate).toLocaleDateString()
-          : "Recently",
+        // Time stamp shown on every result, e.g. "3 Dec 2026 · 9 days ago"
+        time: stampFor(published, now),
         sourceUrl: r.url,
         hashtags: extractHashtags(content),
       };
     })
+    .filter((r: any) => r !== null)
     // Filter: only return strong buyer signals or unknown (not clear providers)
-    .filter((r: any) => r.classification !== 'provider');
+    .filter((r: any) => r.classification !== 'provider')
+    // Newest first
+    .sort((a: any, b: any) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime());
 
+  console.log(`[Exa Search] Freshness filter (max ${MAX_AGE_DAYS}d, RFP ${RFP_MAX_AGE_DAYS}d): dropped ${droppedUndated} undated, ${droppedStale} too old`);
   console.log(`[Exa Search] After provider-classification filter: ${results.length} (this is what gets returned)`);
 
   return results;
@@ -1464,6 +1489,54 @@ async function startServer() {
   // Health check
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok", engine: "Discovery Engine v4" });
+  });
+
+  // Admin-only check that Exa works and that the date filter is really applied.
+  // It spends ONE small Exa request, so it needs the admin password (same ADMIN_PASSWORD as the admin login).
+  // Use:  curl -H "x-admin-key: <ADMIN_PASSWORD>" https://the-real-signamerge.onrender.com/api/exa-status
+  app.get("/api/exa-status", async (req, res) => {
+    const given = String(req.headers["x-admin-key"] || "");
+    if (!adminPassword) return res.status(503).json({ ok: false, problem: "ADMIN_PASSWORD is not set on the server, so this check is switched off." });
+    const a1 = Buffer.from(given);
+    const a2 = Buffer.from(adminPassword);
+    if (a1.length !== a2.length || !crypto.timingSafeEqual(a1, a2)) return res.status(401).json({ ok: false, problem: "Wrong admin key." });
+
+    const exaKey = process.env.EXA_API_KEY?.trim() || "";
+    if (!exaKey || exaKey.toLowerCase().startsWith("your_") || ["todo", "placeholder", "undefined", "null", "none"].includes(exaKey.toLowerCase())) {
+      return res.json({ ok: false, keyConfigured: false, problem: "EXA_API_KEY is missing or still a placeholder in the server environment." });
+    }
+    try {
+      const startedAt = Date.now();
+      const r = await fetch("https://api.exa.ai/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": exaKey },
+        body: JSON.stringify({
+          query: "People or businesses actively looking for web design help",
+          type: "auto",
+          numResults: 5,
+          startPublishedDate: new Date(Date.now() - RFP_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+          contents: { text: { maxCharacters: 50 } },
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const body: any = await r.json().catch(() => ({}));
+      const dates: number[] = (Array.isArray(body?.results) ? body.results : [])
+        .map((x: any) => (x?.publishedDate ? Date.parse(x.publishedDate) : NaN))
+        .filter((t: number) => Number.isFinite(t));
+      return res.json({
+        ok: r.ok && Array.isArray(body?.results) && body.results.length > 0,
+        keyConfigured: true,
+        exaHttpStatus: r.status,
+        exaMessage: r.ok ? undefined : String(body?.error || body?.message || "").slice(0, 200),
+        resultsReturned: Array.isArray(body?.results) ? body.results.length : 0,
+        newestResult: dates.length ? new Date(Math.max(...dates)).toISOString() : null,
+        oldestResult: dates.length ? new Date(Math.min(...dates)).toISOString() : null,
+        dateFilterWorking: dates.length > 0 && Math.min(...dates) >= Date.now() - (RFP_MAX_AGE_DAYS + 1) * 24 * 60 * 60 * 1000,
+        responseMs: Date.now() - startedAt,
+      });
+    } catch (err: any) {
+      return res.json({ ok: false, keyConfigured: true, problem: `Could not reach Exa: ${err?.message || err}` });
+    }
   });
 
   // Landing page: a REAL search for visitors who have not signed up.
