@@ -53,6 +53,14 @@ const RECENT_KEY = 'sm_recent_searches';
 interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; unlockPrice?: number; offering?: string; region?: Region; clarify?: string }
 const BY_ID = new Map(LIVE.map((o) => [o.id, o] as const));
 
+/** Visitors who are not logged in: 3 free searches (the server enforces it by IP; this counter only shows "N left"). */
+const GUEST_LIMIT = 3;
+const GUEST_KEY = 'sm_landing_searches';   // same counter the original landing page uses
+const GUEST_LIMIT_TEXT = 'You have used your 3 free searches.';
+interface GuestResult { content: string; location?: string; time?: string; hashtags?: string[] }
+const readGuestUsed = (): number => { try { return Math.min(GUEST_LIMIT, Number(localStorage.getItem(GUEST_KEY)) || 0); } catch { return 0; } };
+const writeGuestUsed = (n: number) => { try { localStorage.setItem(GUEST_KEY, String(n)); } catch { /* the server still enforces it */ } };
+
 const readRecent = (): string[] => {
   try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []; } catch { return []; }
 };
@@ -60,8 +68,8 @@ const saveRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY, 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** One opportunity. Names and contact details stay hidden until the person unlocks it with credits. */
-function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
-  o: Lead; c?: Contact; price?: number; busy: boolean; error?: string; onUnlock: (id: number) => void | Promise<void>;
+function OpportunityCard({ o, c, price, busy, error, onUnlock, guest }: {
+  o: Lead; c?: Contact; price?: number; busy: boolean; error?: string; onUnlock: (id: number) => void | Promise<void>; guest?: boolean;
 }) {
   return (
     <li className="sm-card">
@@ -125,10 +133,10 @@ function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
               type="button"
               className="sm-btn sm-btn-primary"
               style={{ marginLeft: 'auto' }}
-              disabled={busy || price === undefined}
+              disabled={busy || (!guest && price === undefined)}
               onClick={() => onUnlock(o.id)}
             >
-              {busy ? 'Unlocking…' : price === undefined ? 'View contact details' : `View contact details · ${usd(price)}`}
+              {guest ? 'Create a free account to view' : busy ? 'Unlocking…' : price === undefined ? 'View contact details' : `View contact details · ${usd(price)}`}
             </button>
             {error && <span style={{ flexBasis: '100%', fontSize: 13 }} role="alert">{error}</span>}
           </>
@@ -139,10 +147,10 @@ function OpportunityCard({ o, c, price, busy, error, onUnlock }: {
 }
 
 /** The workspace for signed-up users: a chat-style search. Ask for what you sell, get matching opportunities back. */
-export default function OpportunitiesHub({ handleLogout }: { handleLogout: () => void }) {
+export default function OpportunitiesHub({ handleLogout, guest = false }: { handleLogout: () => void; guest?: boolean }) {
   // Only leads this user has unlocked are ever sent to the browser (see supabase/credits_and_paywall.sql)
   const [contacts, setContacts] = useState<Record<number, Contact>>({});
-  const [balance, setBalance] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | null>(guest ? 0 : null);   // visitors have 0 credits
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<number, string>>({});
@@ -186,6 +194,31 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       if (u.clarify) { patch({ liveState: 'clarify', clarify: u.clarify }); return; }   // nothing to search for: ask, and use no search
       setTurns((all) => all.map((x) => (x.id === id ? { ...x, offering: u.offering, region: u.region, ids: searchOpportunities(LIVE, u.offering).map((o) => o.id) } : x)));
 
+      // Visitors who are not logged in: the free landing search. Names, links and titles never leave the server.
+      if (guest) {
+        const used = readGuestUsed();
+        if (used >= GUEST_LIMIT) { patch({ liveState: 'limit', liveError: GUEST_LIMIT_TEXT }); return; }
+        const res = await fetch(`/api/landing-search?q=${encodeURIComponent(u.offering)}`);
+        const data = await res.json();
+        if (data.limitReached) { writeGuestUsed(GUEST_LIMIT); patch({ liveState: 'limit', liveError: GUEST_LIMIT_TEXT }); return; }
+        if (!Array.isArray(data.results)) { patch({ liveState: 'error' }); return; }
+        const next = Math.min(GUEST_LIMIT, Math.max(used + 1, Number(data.used) || 0));
+        writeGuestUsed(next);
+        const live: Found[] = (data.results as GuestResult[]).map((r, i) => ({
+          id: `guest-${id}-${i}`,
+          title: r.location ? `Looking in ${r.location}` : 'Recent post',
+          url: null,
+          domain: null,
+          published: r.time && !Number.isNaN(Date.parse(r.time)) ? r.time : null,
+          passages: [r.content],
+          locked: true,
+        }));
+        logSearch(source, v, live.length);
+        patch({ liveState: 'ok', live, unlockPrice: 2 });
+        warmUpModel();
+        return;
+      }
+
       const { data, error } = await supabase.functions.invoke('discover-search', { body: { offering: u.offering, region: u.region } });
       if (error) {
         let code = 'server_error';
@@ -201,7 +234,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
     } catch {
       patch({ liveState: 'error' });
     }
-  }, []);
+  }, [guest]);
 
   // A search that arrived from the welcome email (?find=) runs the live search once, on arrival.
   useEffect(() => {
@@ -254,9 +287,10 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
     if (Array.isArray(u.data)) setContacts(Object.fromEntries((u.data as Contact[]).map((c) => [c.opportunity_id, c])));
   }, []);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { if (!guest) loadAll(); }, [loadAll, guest]);
 
   const unlock = async (id: number) => {
+    if (guest) { navigate('/contact-sales'); return; }
     setBusy(id);
     setErrors((e) => ({ ...e, [id]: '' }));
     const { data, error } = await supabase.rpc('unlock_opportunity', { p_opportunity_id: id });
@@ -277,6 +311,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
 
   /** Pay credits to reveal the name, source and link of ONE live result. Nothing is charged if anything goes wrong. */
   const unlockLive = async (turnId: number, r: Found) => {
+    if (guest) { navigate('/contact-sales'); return; }
     setLiveBusy(r.id);
     setLiveErrors((e) => ({ ...e, [r.id]: '' }));
     const { data, error } = await supabase.rpc('unlock_search_result', { p_result_key: r.id });
@@ -305,18 +340,20 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
 
   const card = (o: Lead) => (
     <Fragment key={o.id}>
-      <OpportunityCard o={o} c={contacts[o.id]} price={prices[o.group]} busy={busy === o.id} error={errors[o.id]} onUnlock={unlock} />
+      <OpportunityCard o={o} c={contacts[o.id]} price={prices[o.group]} busy={busy === o.id} error={errors[o.id]} onUnlock={unlock} guest={guest} />
     </Fragment>
   );
 
   return (
     <AccountShell
       wide
-      navAction={
+      navAction={guest ? (
+        <Link to="/login" className="sm-btn sm-btn-ghost">Log in</Link>
+      ) : (
         <button type="button" className="sm-btn sm-btn-ghost" onClick={handleLogout}>
           Log out
         </button>
-      }
+      )}
     >
       <div className="sm-chat">
         {drawer && <button type="button" className="sm-chat-scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />}
@@ -423,13 +460,19 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                               {t.liveState === 'ok' && t.live.length > 0 && (
                                 <>
                                   <p className="sm-chat-msg">
-                                    I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).
+                                    I searched for “{t.offering ?? t.q}” {guest ? '' : t.region === 'anywhere' ? 'worldwide ' : 'in the US '}and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}{guest ? '.' : <>, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).</>}
                                   </p>
-                                  <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} /></Fragment>)}</ol>
+                                  <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} guest={guest} /></Fragment>)}</ol>
                                   {t.live.some((r) => r.locked) && (
-                                    <p className="sm-chat-note">
-                                      Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
-                                    </p>
+                                    guest ? (
+                                      <p className="sm-chat-note">
+                                        Names and sources are hidden. <Link to="/contact-sales" className="sm-link">Create a free account</Link> to unlock them with credits. Already have one? <Link to="/login" className="sm-link">Log in</Link>.
+                                      </p>
+                                    ) : (
+                                      <p className="sm-chat-note">
+                                        Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                      </p>
+                                    )
                                   )}
                                   <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
                                 </>
@@ -443,7 +486,10 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                               {t.liveState === 'limit' && (
                                 <p className="sm-chat-msg">
                                   {t.liveError}
-                                  {t.liveError === LIVE_ERRORS.free_limit && (
+                                  {guest && (
+                                    <> <Link to="/contact-sales" className="sm-link">Create a free account</Link> to keep searching, or <Link to="/login" className="sm-link">log in</Link>.</>
+                                  )}
+                                  {!guest && t.liveError === LIVE_ERRORS.free_limit && (
                                     <> <button type="button" className="sm-link" onClick={() => setUpgradeOpen(true)}>See credit packs</button></>
                                   )}
                                 </p>
