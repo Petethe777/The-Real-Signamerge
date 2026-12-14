@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from "react-router-dom";
@@ -18,12 +19,35 @@ import LoginPage from "@/components/account/LoginPage";
 import ForgotPasswordPage from "@/components/account/ForgotPasswordPage";
 import ResetPasswordPage from "@/components/account/ResetPasswordPage";
 import BuyCreditsPage from "@/components/account/BuyCreditsPage";
+import OpportunitiesHub from "@/components/account/OpportunitiesHub";
 import DiscoverPage from "@/components/account/DiscoverPage";
 import EnterPage from "@/components/account/EnterPage";
 import { PwaHelpers } from "@/components/PwaHelpers";
 import { VisitorLinker } from "@/components/VisitorLinker";
 
+/**
+ * The home page: the chat-style search hub, for everyone.
+ * Logged-in people get the full hub (credits, unlocking). Visitors get the same page with 3 free searches
+ * and a sign-up prompt where names, links and contact details would be.
+ */
 function HomePage() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);   // undefined = still checking
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      if (data.session) { try { localStorage.setItem(SIGNUP_KEY, "1"); } catch {} }   // keeps the older "signed up" flag in step
+    }).catch(() => setSession(null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (session === undefined) return <div className="sm-landing sm-account" style={{ minHeight: "100vh" }} />;
+  return <OpportunitiesHub key={session ? "member" : "guest"} guest={!session} handleLogout={() => { supabase.auth.signOut(); }} />;
+}
+
+/** The original marketing landing page. Kept as it was, now at /classic. */
+function ClassicLandingPage() {
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -39,7 +63,7 @@ function HomePage() {
   return (
     <>
       <LandingPage
-        onHome={() => navigate("/")}
+        onHome={() => navigate("/classic")}
         // Both buttons always open the contact sales page, where the real account is created
         onSignUp={(q) => navigate("/contact-sales", q ? { state: { demo: { query: q } } } : undefined)}
         onContactSales={() => navigate("/contact-sales")}
@@ -101,6 +125,7 @@ export default function App() {
       <VisitorLinker />
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/classic" element={<ClassicLandingPage />} />
         <Route path="/contact-sales" element={<ContactSalesPage />} />
         <Route path="/thank-you" element={<ThankYouPage />} />
         <Route path="/login" element={<LoginPage />} />
