@@ -1,10 +1,9 @@
-useCallback, useEffect, useRef, useState, type FormEvent, Fragment } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-import { CREDIT_PACKS, formatZar } from '@/data/creditPacks';
-import { useBonusStatus } from '@/lib/useBonusStatus';
 import { logSearch } from '@/lib/visitor';
 import { AccountShell } from './AccountShell';
+import { CreditsPopup } from './CreditsPopup';
 import { LiveResultCard, type Found } from './LiveResultCard';
 import { MAX_AGE_DAYS, RFP_MAX_AGE_DAYS, keepFreshResults, stampForPublished } from '@/lib/freshness';
 
@@ -24,59 +23,9 @@ const BROKEN = new Set(['search_failed', 'not_configured', 'server_error']);
 const fmtDate = (iso: string | null) => stampForPublished(iso);
 
 
-const UPSELL_CSS = `
-@keyframes smUpsellIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes smGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(234,88,12,.0), 0 0 0 1px rgba(234,88,12,.45); } 50% { box-shadow: 0 0 22px 4px rgba(234,88,12,.35), 0 0 0 1px rgba(234,88,12,.9); } }
-@keyframes smFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-@keyframes smShine { 0% { transform: translateX(-130%) skewX(-18deg); } 60%,100% { transform: translateX(260%) skewX(-18deg); } }
-@keyframes smNudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
-.sm-upsell { animation: smUpsellIn .5s ease-out both, smGlow 2.4s ease-in-out .5s infinite; border-radius: 14px; padding: 16px; margin: 12px 0; background: var(--sm-surface, #fff); }
-.sm-upsell-packs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 12px 0 4px; }
-.sm-upsell-pack { position: relative; overflow: hidden; display: block; text-decoration: none; color: inherit; border: 1px solid rgba(234,88,12,.5); border-radius: 12px; padding: 14px; animation: smFloat 3s ease-in-out infinite; }
-.sm-upsell-pack:nth-child(2) { animation-delay: .6s; }
-.sm-upsell-pack::after { content: ''; position: absolute; top: 0; bottom: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: smShine 3.2s ease-in-out infinite; pointer-events: none; }
-.sm-upsell-pack:hover { border-color: rgb(234,88,12); }
-.sm-upsell-go { display: inline-block; margin-top: 8px; font-weight: 700; animation: smNudge 1.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .sm-upsell, .sm-upsell-pack, .sm-upsell-pack::after, .sm-upsell-go { animation: none !important; }
-}
-`;
-
-/** Shown to people who have not bought the $100 or $250 pack yet. */
-function Upsell({ perDay, bonuses }: { perDay: number; bonuses: Record<number, number> }) {
-  const packs = CREDIT_PACKS.filter((p) => p.credits >= 100);
-  return (
-    <div className="sm-upsell" role="region" aria-label="Unlock search" tabIndex={-1}>
-      <style>{UPSELL_CSS}</style>
-      <strong style={{ fontSize: 17 }}>Unlock search with the $100 or $250 credit pack</strong>
-      <p className="sm-field-hint" style={{ margin: '6px 0 0' }}>
-        Choose either pack and you get <strong>{perDay} searches every day</strong>, starting the moment your payment goes through.
-        You also get the credits to unlock the leads you find.
-      </p>
-      <div className="sm-upsell-packs">
-        {packs.map((p) => (
-          <Link key={p.credits} to={`/buy-credits?pack=${p.credits}`} className="sm-upsell-pack">
-            <strong style={{ fontSize: 22 }}>${p.usd}</strong>
-            <div className="sm-side-hint" style={{ margin: '2px 0 0' }}>
-              {p.credits} credits{bonuses[p.credits] ? ` + ${bonuses[p.credits]} bonus credits` : ''}
-            </div>
-            <div className="sm-side-hint" style={{ margin: '2px 0 0' }}>{perDay} searches a day · charged as {formatZar(p.zar)}</div>
-            <span className="sm-upsell-go">Get this pack →</span>
-          </Link>
-        ))}
-      </div>
-      <p className="sm-side-hint" style={{ margin: '8px 0 0' }}>
-        Prices are in US dollars. Payment is taken in rand by Yoco, and the exact amount is shown before you pay.
-      </p>
-    </div>
-  );
-}
-
 /** Search for more opportunities on the open web (Exa), beyond the saved list. */
 export default function DiscoverPage() {
   const navigate = useNavigate();
-  const bonus = useBonusStatus();
-  const bonuses = bonus.eligible ? Object.fromEntries(bonus.bonuses.map((b) => [b.credits_bought, b.bonus])) : {};
   const [offering, setOffering] = useState('');
   const [region, setRegion] = useState<'us' | 'anywhere'>('us');
   const [status, setStatus] = useState<Status | null>(null);
@@ -88,7 +37,6 @@ export default function DiscoverPage() {
   const [price, setPrice] = useState(2);                       // credits to reveal one hidden result (from the database)
   const [unlocking, setUnlocking] = useState<string | null>(null);
   const [unlockErrors, setUnlockErrors] = useState<Record<string, string>>({});
-  const upsellRef = useRef<HTMLDivElement>(null);
 
   const loadStatus = useCallback(async () => {
     const { data } = await supabase.rpc('get_search_status');
@@ -101,10 +49,6 @@ export default function DiscoverPage() {
       loadStatus();
     });
   }, [navigate, loadStatus]);
-
-  useEffect(() => {
-    if (showUpsell) upsellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [showUpsell]);
 
   const search = async (e: FormEvent) => {
     e.preventDefault();
@@ -192,10 +136,12 @@ export default function DiscoverPage() {
             </div>
           </form>
 
-          {showUpsell && (
-            <div ref={upsellRef}>
-              <Upsell perDay={status?.free_per_day ?? 5} bonuses={bonuses} />
-            </div>
+          <CreditsPopup open={showUpsell} reason="searches" onClose={() => setShowUpsell(false)} />
+          {!showUpsell && status && status.free_left <= 0 && (
+            <p className="sm-side-hint">
+              You have used your searches for now.{' '}
+              <button type="button" className="sm-link" onClick={() => setShowUpsell(true)}>See credit packs</button>
+            </p>
           )}
 
           {error && (
@@ -228,7 +174,7 @@ export default function DiscoverPage() {
               </ol>
               {results.some((r) => r.locked) && (
                 <p className="sm-side-hint">
-                  Names and sources are blurred. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
+                  Names and sources are hidden. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
                   <Link to="/buy-credits" className="sm-link">See the packs</Link>.
                 </p>
               )}
