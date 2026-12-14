@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { AccountShell } from './AccountShell';
+import { CreditsPopup, type CreditsPopupReason } from './CreditsPopup';
 import { AUTO_CHECKOUT, CREDIT_PACKS, SUPPORT_EMAIL, formatZar } from '@/data/creditPacks';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
 
@@ -40,6 +41,7 @@ export default function BuyCreditsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [popup, setPopup] = useState<CreditsPopupReason | null>(null);   // 'Keep going' popup when someone arrives out of credits or searches
 
   const pack = CREDIT_PACKS.find((p) => p.credits === credits)!;
   const bonus = useBonusStatus();
@@ -113,6 +115,13 @@ export default function BuyCreditsPage() {
       if (!user) return navigate('/login', { replace: true });
       setEmail(user.email ?? null);
       loadClaims();
+      const from = new URLSearchParams(window.location.search).get('from');
+      if (from === 'low' || from === 'searches') {
+        setPopup(from === 'low' ? 'credits' : 'searches');
+        const rest = new URLSearchParams(window.location.search);
+        rest.delete('from');
+        navigate({ search: rest.toString() }, { replace: true });   // a refresh will not show it again
+      }
     });
   }, [navigate, loadClaims]);
 
@@ -266,6 +275,12 @@ export default function BuyCreditsPage() {
 
         <p className="sm-form-foot">Problem with a payment? Email {SUPPORT_EMAIL}.</p>
       </div>
+      <CreditsPopup
+        open={popup !== null}
+        reason={popup ?? 'general'}
+        onClose={() => setPopup(null)}
+        onChoose={(p) => { setCredits(p.credits); setAgreed(false); setManual(false); }}
+      />
     </AccountShell>
   );
 }
