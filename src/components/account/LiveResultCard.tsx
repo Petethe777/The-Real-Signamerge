@@ -19,6 +19,7 @@ interface Props {
   busy: boolean;
   error?: string;
   onUnlock: (r: Found) => void | Promise<void>;
+  guest?: boolean;                                 // not logged in: the button leads to sign up
 }
 
 /**
@@ -47,7 +48,7 @@ function withBlur(text: string) {
   });
 }
 
-export function LiveResultCard({ r, price, busy, error, onUnlock }: Props) {
+export function LiveResultCard({ r, price, busy, error, onUnlock, guest }: Props) {
   const stamp = stampForPublished(r.published);
   return (
     <li className="sm-card">
@@ -82,7 +83,7 @@ export function LiveResultCard({ r, price, busy, error, onUnlock }: Props) {
         {r.locked ? (
           <>
             <button type="button" className="sm-btn sm-btn-primary" disabled={busy} onClick={() => onUnlock(r)}>
-              {busy ? 'Unlocking…' : `Unlock name and source · $${price}`}
+              {guest ? 'Create a free account to unlock' : busy ? 'Unlocking…' : `Unlock name and source · $${price}`}
             </button>
             {error && <p className="sm-form-error" role="alert" style={{ margin: '8px 0 0' }}>{error}</p>}
           </>
