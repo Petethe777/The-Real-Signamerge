@@ -1,35 +1,16 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { SIGNUP_KEY } from '@/components/SignupGateModal';
 import { TermsModal } from '@/components/TermsModal';
 import { AccountShell } from './AccountShell';
-import { CITIES_BY_STATE, US_STATES } from '../landing/demoData';
-
-const BUSINESS_TYPES = [
-  'Digital marketing agency',
-  'Freelance marketer or consultant',
-  'E-commerce store',
-  'E-commerce agency or service provider',
-  'Other',
-];
 
 const COUNTRY = 'United States';
 
-const MIN_LEADS = 30;
-const MAX_LEADS = 150;
-const LEADS_STEP = 10;
+const DEFAULT_LEADS = 30;   // kept so the saved sign-up record keeps the same shape
 
-type FieldKey =
-  | 'fullName'
-  | 'email'
-  | 'password'
-  | 'state'
-  | 'city'
-  | 'businessType'
-  | 'businessTypeOther'
-  | 'terms';
+type FieldKey = 'fullName' | 'email' | 'password' | 'lookingFor' | 'terms';
 
 type Errors = Partial<Record<FieldKey, string>>;
 
@@ -41,12 +22,6 @@ interface DemoState {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function startingLeads(demo?: DemoState) {
-  const wanted = demo?.quantity ?? MIN_LEADS;
-  const clamped = Math.min(MAX_LEADS, Math.max(MIN_LEADS, wanted));
-  return Math.round(clamped / LEADS_STEP) * LEADS_STEP;
-}
 
 function friendlySignupError(err: { message: string; status?: number }) {
   const msg = err.message.toLowerCase();
@@ -78,12 +53,7 @@ export default function ContactSalesPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [state, setState] = useState('');
-  const cityListId = useId();
-  const [city, setCity] = useState('');
-  const [businessType, setBusinessType] = useState('');
-  const [businessTypeOther, setBusinessTypeOther] = useState('');
-  const [leads, setLeads] = useState(startingLeads(demo));
+  const [lookingFor, setLookingFor] = useState(demo?.query?.slice(0, 120) ?? '');   // type of clients they want to find
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
 
@@ -108,12 +78,7 @@ export default function ContactSalesPage() {
     if (fullName.trim().length < 2) found.fullName = 'Enter your full name.';
     if (!EMAIL_PATTERN.test(email.trim())) found.email = 'Enter a valid email address.';
     if (password.length < 8) found.password = 'Use at least 8 characters.';
-    if (!state) found.state = 'Choose your state.';
-    if (city.trim().length < 2) found.city = 'Enter your city.';
-    if (!businessType) found.businessType = 'Choose the type that fits best.';
-    if (businessType === 'Other' && businessTypeOther.trim().length < 2) {
-      found.businessTypeOther = 'Tell us what kind of business you run.';
-    }
+    if (lookingFor.trim().length < 3) found.lookingFor = 'Tell us what type of clients you are looking for.';
     if (!acceptedTerms) found.terms = 'Please accept the Terms to continue.';
     return found;
   };
@@ -138,18 +103,21 @@ export default function ContactSalesPage() {
         email: cleanEmail,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
+          emailRedirectTo: `${window.location.origin}/`,
           // Stored by Supabase with the account, then copied into public.sales_inquiries
           // by the trigger in supabase/sales_inquiries.sql.
           data: {
             full_name: fullName.trim(),
+            looking_for: lookingFor.trim(),
+            // The fields below are no longer asked for. They keep the same names and safe values so the
+            // sign-up record and the welcome email behave as before. The answer is saved as business_type_other.
             country: COUNTRY,
-            state,
-            city: city.trim(),
-            business_type: businessType,
-            business_type_other: businessType === 'Other' ? businessTypeOther.trim() : null,
-            leads_per_month: leads,
-            demo_search: demo?.query ?? null,
+            state: '',
+            city: '',
+            business_type: 'Other',
+            business_type_other: lookingFor.trim(),
+            leads_per_month: DEFAULT_LEADS,
+            demo_search: demo?.query ?? lookingFor.trim(),
             demo_specialist_id: demo?.salespersonId ?? null,
             accepted_terms_at: new Date().toISOString(),
           },
@@ -196,9 +164,9 @@ export default function ContactSalesPage() {
       <AccountShell navAction={navAction}>
         <div className="sm-form-card sm-form-card-narrow sm-done">
           <h2>You are already signed in</h2>
-          <p>Your account is ready. Head to your dashboard to continue.</p>
-          <Link to="/dashboard" className="sm-btn sm-btn-primary">
-            Go to dashboard
+          <p>Your account is ready. Head to your search to continue.</p>
+          <Link to="/" className="sm-btn sm-btn-primary">
+            Go to search
           </Link>
         </div>
       </AccountShell>
@@ -211,10 +179,10 @@ export default function ContactSalesPage() {
     <AccountShell navAction={navAction}>
       <div className="sm-account-grid">
         <div>
-          <h1 className="sm-account-title">Tell us what you need.</h1>
+          <h1 className="sm-account-title">Create your account.</h1>
           <p className="sm-account-lede">
-            Create your account and tell us about your business. We will review your request and
-            come back with a plan and the right sales specialist for you.
+            Tell us what type of clients you are looking for and choose a password. It takes
+            about a minute, and you can start searching straight away.
           </p>
           <div className="sm-next">
             <p className="sm-next-item">
@@ -222,12 +190,8 @@ export default function ContactSalesPage() {
               <span>Use them to sign in to your account any time.</span>
             </p>
             <p className="sm-next-item">
-              <strong>You choose how many leads you want.</strong>
-              <span>From 30 to 150 a month. You can change it later.</span>
-            </p>
-            <p className="sm-next-item">
-              <strong>We build the plan around you.</strong>
-              <span>Pricing depends on your lead volume and the specialist you are matched with.</span>
+              <strong>Pay only when you want to unlock a result.</strong>
+              <span>Credits unlock names, source links and contact details.</span>
             </p>
           </div>
         </div>
@@ -236,7 +200,7 @@ export default function ContactSalesPage() {
           <form className="sm-form" ref={formRef} onSubmit={handleSubmit} noValidate>
             <div className="sm-field">
               <label className="sm-label" htmlFor="sm-field-fullName">
-                Full name
+                Your name
               </label>
               <input
                 id="sm-field-fullName"
@@ -301,135 +265,22 @@ export default function ContactSalesPage() {
               <FieldError id="sm-error-password" message={errors.password} />
             </div>
 
-            <div className="sm-field-row">
-              <div className="sm-field">
-                <label className="sm-label" htmlFor="sm-field-country">
-                  Country
-                </label>
-                <input
-                  id="sm-field-country"
-                  className="sm-input sm-input-locked"
-                  type="text"
-                  value={COUNTRY}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </div>
-
-              <div className="sm-field">
-                <label className="sm-label" htmlFor="sm-field-state">
-                  State
-                </label>
-                <select
-                  id="sm-field-state"
-                  className="sm-select"
-                  autoComplete="address-level1"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  aria-invalid={errors.state ? true : undefined}
-                  aria-describedby={err('state')}
-                >
-                  <option value="">Choose a state</option>
-                  {US_STATES.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError id="sm-error-state" message={errors.state} />
-              </div>
-            </div>
-
             <div className="sm-field">
-              <label className="sm-label" htmlFor="sm-field-city">
-                City
+              <label className="sm-label" htmlFor="sm-field-lookingFor">
+                What type of clients are you looking for?
               </label>
               <input
-                id="sm-field-city"
+                id="sm-field-lookingFor"
                 className="sm-input"
                 type="text"
-                autoComplete="address-level2"
-                maxLength={80}
-                list={cityListId}
-                placeholder={state ? 'Start typing your city' : 'Choose a state first'}
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                aria-invalid={errors.city ? true : undefined}
-                aria-describedby={err('city')}
+                maxLength={120}
+                placeholder="e.g. businesses that need web design"
+                value={lookingFor}
+                onChange={(e) => setLookingFor(e.target.value)}
+                aria-invalid={errors.lookingFor ? true : undefined}
+                aria-describedby={err('lookingFor')}
               />
-              <datalist id={cityListId}>
-                {(CITIES_BY_STATE[state] ?? []).map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
-              <FieldError id="sm-error-city" message={errors.city} />
-            </div>
-
-            <div className="sm-field">
-              <label className="sm-label" htmlFor="sm-field-businessType">
-                What type of business are you?
-              </label>
-              <select
-                id="sm-field-businessType"
-                className="sm-select"
-                value={businessType}
-                onChange={(e) => setBusinessType(e.target.value)}
-                aria-invalid={errors.businessType ? true : undefined}
-                aria-describedby={err('businessType')}
-              >
-                <option value="">Choose one</option>
-                {BUSINESS_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              <FieldError id="sm-error-businessType" message={errors.businessType} />
-            </div>
-
-            {businessType === 'Other' && (
-              <div className="sm-field">
-                <label className="sm-label" htmlFor="sm-field-businessTypeOther">
-                  Tell us what you do
-                </label>
-                <input
-                  id="sm-field-businessTypeOther"
-                  className="sm-input"
-                  type="text"
-                  maxLength={120}
-                  value={businessTypeOther}
-                  onChange={(e) => setBusinessTypeOther(e.target.value)}
-                  aria-invalid={errors.businessTypeOther ? true : undefined}
-                  aria-describedby={err('businessTypeOther')}
-                />
-                <FieldError id="sm-error-businessTypeOther" message={errors.businessTypeOther} />
-              </div>
-            )}
-
-            <div className="sm-field">
-              <div className="sm-leads-head">
-                <label className="sm-label" htmlFor="sm-field-leads">
-                  Leads per month
-                </label>
-                <p className="sm-leads-value" aria-hidden="true">
-                  {leads} <span>leads a month</span>
-                </p>
-              </div>
-              <input
-                id="sm-field-leads"
-                className="sm-range"
-                type="range"
-                min={MIN_LEADS}
-                max={MAX_LEADS}
-                step={LEADS_STEP}
-                value={leads}
-                onChange={(e) => setLeads(Number(e.target.value))}
-                aria-valuetext={`${leads} leads per month`}
-              />
-              <div className="sm-range-scale" aria-hidden="true">
-                <span>{MIN_LEADS}</span>
-                <span>{MAX_LEADS}</span>
-              </div>
+              <FieldError id="sm-error-lookingFor" message={errors.lookingFor} />
             </div>
 
             <div className="sm-field">
@@ -464,7 +315,7 @@ export default function ContactSalesPage() {
             )}
 
             <button type="submit" className="sm-btn sm-btn-primary sm-btn-lg sm-submit" disabled={submitting}>
-              {submitting ? 'Creating your account…' : 'Create account and contact sales'}
+              {submitting ? 'Creating your account…' : 'Create account'}
             </button>
             <p className="sm-form-foot">
               Already have an account?{' '}
@@ -677,7 +528,7 @@ export function ThankYouPage() {
             </span>
           ))}
         </h1>
-        <p className="sm-ty-sub">We&rsquo;ll be in touch with you soon.</p>
+        <p className="sm-ty-sub">Welcome to Signalmerge. Your account is ready.</p>
 
         {confirmEmail && (
           <p className="sm-ty-note">
@@ -686,8 +537,8 @@ export function ThankYouPage() {
           </p>
         )}
 
-        <Link to="/dashboard" className="sm-btn sm-btn-primary sm-btn-lg" style={{ marginTop: 24 }}>
-          View Opportunities
+        <Link to="/" className="sm-btn sm-btn-primary sm-btn-lg" style={{ marginTop: 24 }}>
+          Start searching
         </Link>
       </div>
     </AccountShell>
