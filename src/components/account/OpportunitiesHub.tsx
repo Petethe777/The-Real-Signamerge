@@ -10,6 +10,7 @@ import { ArrowUp, Bookmark, Lock, Menu, Plus, X, Zap } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { OPPORTUNITIES, type Opportunity } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
+import { CreditsPopup } from './CreditsPopup';
 import './hub-chat.css';
 
 interface Contact {
@@ -157,6 +158,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
     startQ ? [{ id: 1, q: startQ, ids: searchOpportunities(LIVE, startQ).map((o) => o.id), status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }] : []);
   const startedRef = useRef(false);
   const [liveBusy, setLiveBusy] = useState<string | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);   // 'Keep going' popup when the day's searches are used up
   const [liveErrors, setLiveErrors] = useState<Record<string, string>>({});
   const turnsRef = useRef<Turn[]>([]);
   turnsRef.current = turns;
@@ -188,7 +190,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
       if (error) {
         let code = 'server_error';
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); return; }
+        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); if (code === 'free_limit') setUpgradeOpen(true); return; }
         patch({ liveState: 'error' });
         return;
       }
@@ -426,7 +428,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                                   <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} /></Fragment>)}</ol>
                                   {t.live.some((r) => r.locked) && (
                                     <p className="sm-chat-note">
-                                      Names and sources are blurred. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                      Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
                                     </p>
                                   )}
                                   <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
@@ -438,7 +440,14 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
                                   {t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
                                 </p>
                               )}
-                              {t.liveState === 'limit' && <p className="sm-chat-msg">{t.liveError}</p>}
+                              {t.liveState === 'limit' && (
+                                <p className="sm-chat-msg">
+                                  {t.liveError}
+                                  {t.liveError === LIVE_ERRORS.free_limit && (
+                                    <> <button type="button" className="sm-link" onClick={() => setUpgradeOpen(true)}>See credit packs</button></>
+                                  )}
+                                </p>
+                              )}
                               {t.liveState === 'error' && (
                                 <p className="sm-chat-msg">The search did not work this time, and it was not counted. Please try again in a moment.</p>
                               )}
@@ -495,6 +504,7 @@ export default function OpportunitiesHub({ handleLogout }: { handleLogout: () =>
           </div>
         </section>
       </div>
+      <CreditsPopup open={upgradeOpen} reason="searches" onClose={() => setUpgradeOpen(false)} />
     </AccountShell>
   );
 }
