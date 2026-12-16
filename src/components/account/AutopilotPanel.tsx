@@ -1,7 +1,8 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Download, ExternalLink, Pause, Play, Settings2, Square } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { acknowledge, getHelperState, subscribeHelper, warmUpModel } from '@/lib/chatModel';
 import './autopilot.css';
 
 // Search04 Autopilot: the setup conversation and the live dashboard.
@@ -52,6 +53,8 @@ const STEPS: Array<{ key: keyof Answers | 'budget'; q: string; hint: string; pla
   { key: 'budget', q: 'How much may I spend per day?', hint: 'Minimum $250. Each search costs $0.50 and each unlocked opportunity costs the normal unlock price (free on the $100 and $250 credit packs). I never spend more than your balance.', placeholder: 'Daily budget in dollars', chips: ['250', '500', '1000'] },
 ];
 const CONFIRM = STEPS.length;
+// used when the chat model is not ready, is too slow, or says something that fails the safety checks
+const SCRIPTED_ACKS = ['Got it.', 'Thanks, noted.', 'Great, thank you.', 'Understood.', 'Perfect.', 'Noted, thank you.', 'Thank you.'];
 
 const INTRO = 'Hi, I am Search04 Autopilot. Once you switch me on I search for you every day, check every page with AI, remove duplicates and unlock the opportunities that really match. I need seven quick answers first.';
 
@@ -109,6 +112,10 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
   const [busy, setBusy] = useState(false);
   const [notifPerm, setNotifPerm] = useState<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   const [current, setCurrent] = useState<Answers | null>(null);       // settings being replaced, when editing
+  const [typing, setTyping] = useState(false);                         // the chat model is writing its reply
+  const helper = useSyncExternalStore(subscribeHelper, getHelperState);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const threadEnd = useRef<HTMLDivElement>(null);
   const known = useRef<Set<number>>(new Set());
   const timer = useRef<number | undefined>(undefined);
@@ -193,19 +200,29 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
     return () => { live = false; window.clearInterval(poll); window.clearTimeout(timer.current); if (channel) supabase.removeChannel(channel); };
   }, [guest, phase, loadDash, refreshOpps, mergeOpps, toast]);
 
+  // the same in-browser chat model Search03 uses starts loading as soon as the setup chat is on screen
+  useEffect(() => { if (!guest && visible && phase === 'setup') warmUpModel(); }, [guest, visible, phase]);
+
   // ---------- what the search bar should do ----------
   useEffect(() => {
-    if (phase === 'setup' && step < CONFIRM) onInput({ enabled: true, placeholder: STEPS[step].placeholder });
+    if (phase === 'setup' && typing) onInput({ enabled: false, placeholder: 'Autopilot is typing…' });
+    else if (phase === 'setup' && step < CONFIRM) onInput({ enabled: true, placeholder: STEPS[step].placeholder });
     else if (phase === 'setup') onInput({ enabled: false, placeholder: 'Review your settings above, then switch Autopilot on' });
     else onInput({ enabled: false, placeholder: 'Autopilot works by itself. Use the dashboard above.' });
-  }, [phase, step, onInput]);
+  }, [phase, step, typing, onInput]);
 
   useEffect(() => { if (visible) threadEnd.current?.scrollIntoView({ block: 'end' }); }, [msgs, visible, phase]);
 
   // ---------- the setup conversation ----------
   const say = (role: Msg['role'], text: string) => setMsgs((m) => [...m, { role, text }]);
 
-  const advance = (next: number) => {
+  // The model reacts in its own words, then the next question is always the fixed one, so the flow cannot go off track.
+  const advance = async (next: number, question: string, said: string, at: number) => {
+    setTyping(true);
+    const ack = await acknowledge(question, said);
+    if (!alive.current) return;
+    setTyping(false);
+    say('ai', ack ?? SCRIPTED_ACKS[at % SCRIPTED_ACKS.length]);
     setStep(next);
     setPicked([]);
     if (next < CONFIRM) say('ai', STEPS[next].q + ' ' + STEPS[next].hint);
@@ -213,7 +230,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
   };
 
   const answer = useCallback((raw: string) => {
-    if (phase !== 'setup' || step >= CONFIRM) return;
+    if (phase !== 'setup' || step >= CONFIRM || typing) return;
     const s = STEPS[step];
     const typed = raw.trim().slice(0, 300);
     const text = s.key === 'sources' ? [...picked, typed].filter(Boolean).join(', ') : typed;
@@ -227,8 +244,8 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
       if ((s.key === 'sells' || s.key === 'customers') && text.length < 3) { say('ai', 'Please tell me a little more.'); return; }
       setAnswers((a) => ({ ...a, [s.key]: text }));
     }
-    advance(step + 1);
-  }, [phase, step, picked]);   // eslint-disable-line react-hooks/exhaustive-deps
+    advance(step + 1, s.q, text, step);
+  }, [phase, step, picked, typing]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(ref, () => ({ answer }), [answer]);
 
@@ -338,9 +355,11 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
         )}
         <div className="sm-ap-chat" aria-live="polite">
           {msgs.map((m, i) => <p key={i} className={`sm-ap-msg sm-ap-${m.role}`}>{m.text}</p>)}
+          {typing && <p className="sm-ap-msg sm-ap-ai sm-ap-typing" role="status" aria-label="Autopilot is typing"><i /><i /><i /></p>}
         </div>
+        {helper.status === 'loading' && <p className="sm-ap-muted sm-ap-fine" role="status">Getting the chat helper ready ({helper.progress}%). You can keep answering meanwhile.</p>}
 
-        {s?.chips && (
+        {s?.chips && !typing && (
           <div className="sm-ap-chips" role="group" aria-label="Quick answers">
             {keep && <button type="button" className="sm-ap-chip" onClick={() => answer(keep)}>Keep: {keep.length > 40 ? keep.slice(0, 40) + '…' : keep}</button>}
             {s.chips.map((c) => (
@@ -351,7 +370,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
             {s.key === 'sources' && picked.length > 0 && <button type="button" className="sm-btn sm-btn-primary sm-ap-small" onClick={() => answer('')}>Continue with {picked.length} selected</button>}
           </div>
         )}
-        {s && !s.chips && keep && <div className="sm-ap-chips"><button type="button" className="sm-ap-chip" onClick={() => answer(keep)}>Keep: {keep.length > 40 ? keep.slice(0, 40) + '…' : keep}</button></div>}
+        {s && !s.chips && keep && !typing && <div className="sm-ap-chips"><button type="button" className="sm-ap-chip" onClick={() => answer(keep)}>Keep: {keep.length > 40 ? keep.slice(0, 40) + '…' : keep}</button></div>}
 
         {step === CONFIRM && (
           <div className="sm-ap-card sm-ap-confirm">
