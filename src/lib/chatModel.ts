@@ -253,3 +253,65 @@ export async function understand(message: string, history: Past[] = []): Promise
   const phrase = acceptModelPhrase(await askModel(message, history), message, history);
   return phrase ? { offering: phrase, region: rules.region, by: 'model' } : rules;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4. Chat replies for Search04 Autopilot's setup conversation.
+//    Added at the end of the file: nothing above this line was changed, so Search03 behaves exactly as before.
+//    The model only reacts to what the person just said ("Lovely, handmade candles sound like a great fit.").
+//    The questions, the stored answers, the budget and the consent are NOT written by the model: they are fixed text.
+//    If the model is not ready, is too slow, or says anything that fails the checks below, the caller uses a fixed reply.
+// ---------------------------------------------------------------------------------------------------------------
+const CHAT_SYSTEM =
+  'You are Search04 Autopilot, a friendly assistant helping a business owner set up automatic customer finding. ' +
+  'Reply with ONE short friendly sentence (at most 14 words) that reacts to what they just said. ' +
+  'Do not ask a question. Do not mention prices, money, numbers, results or promises. Do not repeat the question.';
+
+const CHAT_EXAMPLES: { role: 'user' | 'assistant'; content: string }[] = [
+  { role: 'user', content: 'Question: What do you sell?\nAnswer: handmade soy candles' },
+  { role: 'assistant', content: 'Lovely, handmade candles sound like a great fit.' },
+  { role: 'user', content: 'Question: Who are your target customers?\nAnswer: boutique hotels and gift shops' },
+  { role: 'assistant', content: 'Boutique hotels and gift shops, got it.' },
+  { role: 'user', content: 'Question: Which exact locations should I focus on?\nAnswer: Cape Town and Durban' },
+  { role: 'assistant', content: 'Cape Town and Durban are noted.' },
+  { role: 'user', content: 'Question: Which industries do you prefer?\nAnswer: any' },
+  { role: 'assistant', content: 'No preference on industries, that keeps things open.' },
+];
+
+const CHAT_BANNED = /\b(free|guarantee[sd]?|cost|costs|price|prices|pay|paying|spend|spending|budget|credits?|discount|promise[sd]?|always|never|definitely|certainly|best|sorry|cannot|can't|as an ai)\b/i;
+
+/** A safe one-sentence reaction, or null if the model's answer cannot be trusted. */
+export function acceptChatReply(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let line = String(raw).split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+  line = line.replace(/^(assistant|reply|answer|response)\s*[:\-]\s*/i, '').replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, '').trim();
+  if (line.length < 8 || line.length > 120) return null;
+  if (!/^[\p{L}][\p{L}\s,.'’!-]*[.!]$/u.test(line)) return null;       // letters and plain punctuation only: no digits, $, links, markup
+  if (/[?]/.test(line) || /https?:|www\.|@/.test(line)) return null;
+  if ((line.match(/[.!]/g) ?? []).length > 2) return null;               // one or two short sentences
+  if (CHAT_BANNED.test(line)) return null;
+  return line;
+}
+
+/** One friendly sentence reacting to the person's answer. Uses the same in-browser model as the search helper. */
+export async function acknowledge(question: string, answer: string): Promise<string | null> {
+  if (state.status !== 'ready' || !pipePromise) return null;
+  const run = async (): Promise<string | null> => {
+    try {
+      const pipe = await pipePromise;
+      const out = await pipe(
+        [{ role: 'system', content: CHAT_SYSTEM }, ...CHAT_EXAMPLES, { role: 'user', content: `Question: ${question.slice(0, 160)}\nAnswer: ${answer.slice(0, 200)}` }],
+        { max_new_tokens: 32, do_sample: false },
+      );
+      const first = Array.isArray(out) ? out[0] : out;
+      const g = Array.isArray(first) ? first[0]?.generated_text : first?.generated_text;
+      return typeof g === 'string' ? g : (g?.at?.(-1)?.content ?? null);
+    } catch (e) {
+      console.warn('[chat helper] generation failed:', (e as Error)?.message || e);
+      return null;
+    }
+  };
+  const job = queue.then(run, run);                                       // one generation at a time, shared with search
+  queue = job.catch(() => null);
+  const raw = await Promise.race([job, sleep(6000)]);                     // a chat reply is never worth a long wait
+  return acceptChatReply(raw);
+}
