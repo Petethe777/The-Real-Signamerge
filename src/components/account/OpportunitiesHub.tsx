@@ -11,6 +11,8 @@ import { supabase } from '@/lib/supabase';
 import { OPPORTUNITIES, type Opportunity } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
 import { CreditsPopup } from './CreditsPopup';
+import { AutopilotPanel, type AutopilotHandle } from './AutopilotPanel';
+import { ModelPicker, type SearchModel } from './ModelPicker';
 import './hub-chat.css';
 
 interface Contact {
@@ -172,6 +174,9 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
   turnsRef.current = turns;
   const helper = useSyncExternalStore(subscribeHelper, getHelperState);
   const [view, setView] = useState<'chat' | 'saved'>('chat');
+  const [model, setModel] = useState<SearchModel>('search03');            // which search model the search bar uses
+  const [apInput, setApInput] = useState({ enabled: true, placeholder: '' });   // what Search04 wants from the search bar
+  const apRef = useRef<AutopilotHandle>(null);
   const [drawer, setDrawer] = useState(false);
   const [recent, setRecent] = useState<string[]>(readRecent);
   const [kind, setKind] = useState<Kind>('web');
@@ -244,6 +249,12 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
   }, [startQ, runLive]);
 
   const submit = (value: string) => {
+    if (model === 'search04') {                                  // Search04: the search bar answers the setup questions
+      apRef.current?.answer(value);
+      setQ('');
+      if (composerRef.current) composerRef.current.style.height = 'auto';
+      return;
+    }
     const v = value.trim().slice(0, 120);
     if (!v) return;
     if (turns.some((t) => t.status === 'thinking')) return;   // one search at a time
@@ -396,12 +407,13 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
         <section className="sm-chat-main" aria-label="Search">
           <div className="sm-chat-topbar">
             <button type="button" className="sm-chat-iconbtn" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={20} /></button>
-            <strong>{view === 'saved' ? 'Saved opportunities' : 'Search'}</strong>
+            <strong>{model === 'search04' ? 'Autopilot' : view === 'saved' ? 'Saved opportunities' : 'Search'}</strong>
             <button type="button" className="sm-chat-iconbtn" aria-label="New search" onClick={newSearch}><Plus size={20} /></button>
           </div>
 
           <div className="sm-chat-thread" ref={threadRef}>
-            {view === 'saved' ? (
+            <AutopilotPanel ref={apRef} guest={guest} visible={model === 'search04'} balance={balance} onSpend={loadAll} onInput={setApInput} />
+            {model === 'search04' ? null : view === 'saved' ? (
               <div className="sm-chat-col">
                 <button type="button" className="sm-chat-back" onClick={() => setView('chat')}>← Back to search</button>
                 <h2 className="sm-chat-h2">Saved opportunities</h2>
@@ -534,12 +546,14 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                 ref={composerRef}
                 rows={1}
                 value={q}
-                maxLength={120}
+                maxLength={model === 'search04' ? 300 : 120}
                 onChange={(e) => { setQ(e.target.value); grow(e.target); }}
                 onKeyDown={onKey}
-                placeholder={turns.length > 0 ? 'Narrow it down, or search for something else' : 'What do you sell?'}
+                disabled={model === 'search04' && !apInput.enabled}
+                placeholder={model === 'search04' ? apInput.placeholder : turns.length > 0 ? 'Narrow it down, or search for something else' : 'What do you sell?'}
               />
-              <button type="submit" className="sm-chat-send" aria-label="Search" disabled={!q.trim()}><ArrowUp size={20} /></button>
+              <ModelPicker value={model} onChange={(m) => { setModel(m); setView('chat'); setQ(''); if (composerRef.current) composerRef.current.style.height = 'auto'; }} />
+              <button type="submit" className="sm-chat-send" aria-label={model === 'search04' ? 'Send answer' : 'Search'} disabled={!q.trim() || (model === 'search04' && !apInput.enabled)}><ArrowUp size={20} /></button>
             </form>
             {helper.status === 'loading' && (
               <p className="sm-chat-fine" role="status">Getting the chat helper ready ({helper.progress}%). You can keep searching meanwhile.</p>
