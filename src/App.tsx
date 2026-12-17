@@ -4,7 +4,7 @@ import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from "react-router-dom";
 import AboutPage from "@/app/about/page";
-import Dashboard from "@/components/Dashboard";
+import DashboardRoute from "@/components/DashboardRoute";
 import PricingPage from "@/components/PricingPage";
 import { TermsModal } from "@/components/TermsModal";
 import { supabase } from "@/lib/supabase";
@@ -76,7 +76,7 @@ function ClassicLandingPage() {
             const { data } = await supabase.auth.getSession();
             signedIn = !!data.session;
           } catch {}
-          if (signedIn) { navigate(`/dashboard?find=${encodeURIComponent(query)}`); return; }
+          if (signedIn) { navigate(`/?find=${encodeURIComponent(query)}`); return; }
           // Carry the demo choices over so the form can start from them
           navigate("/contact-sales", { state: { demo: { query, salespersonId, quantity } } });
         }}
@@ -136,7 +136,7 @@ export default function App() {
         <Route path="/enter" element={<EnterPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/pricing" element={<PricingPage />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<DashboardRoute />} />
         <Route path="/digital-consulting-pros" element={<DigitalConsultingAudit />} />
         <Route path="/connect-claude" element={<ConnectClaude />} />
         <Route path="/consulting" element={<Consulting />} />
