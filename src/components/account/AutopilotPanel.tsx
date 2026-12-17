@@ -54,7 +54,22 @@ const STEPS: Array<{ key: keyof Answers | 'budget'; q: string; hint: string; pla
 ];
 const CONFIRM = STEPS.length;
 // used when the chat model is not ready, is too slow, or says something that fails the safety checks
-const SCRIPTED_ACKS = ['Got it.', 'Thanks, noted.', 'Great, thank you.', 'Understood.', 'Perfect.', 'Noted, thank you.', 'Thank you.'];
+const clip = (t: string) => { const x = t.replace(/\s+/g, ' ').trim(); return x.length > 40 ? x.slice(0, 38).trimEnd() + '…' : x; };
+/** An instant, friendly reaction that uses the person's own words. No waiting for any model. */
+function quickAck(key: string, said: string, at: number): string {
+  const t = clip(said).replace(/^./, (c) => c.toUpperCase());
+  const open = /^(any|anywhere|all|none|no minimum|no preference)\b/i.test(said.trim());
+  const pick = (list: string[]) => list[at % list.length];
+  switch (key) {
+    case 'sells': return pick([`${t}, great. I will look for people who need exactly that.`, `Got it, ${t}. That gives me a clear picture.`, `${t}, nice. Let me find out who buys that.`]);
+    case 'customers': return pick([`${t}, a clear target. I like it.`, `Understood, I will look for ${t}.`, `${t}, got it. That helps me aim well.`]);
+    case 'industries': return open ? 'No preference on industries, that keeps things open.' : pick([`${t}, noted. I will lean that way.`, `Good, I will focus on ${t}.`]);
+    case 'locations': return open ? 'Anywhere works, I will cast a wide net.' : pick([`${t}, I will focus there.`, `Noted, I will look around ${t}.`]);
+    case 'min_value': return open ? 'No minimum, understood.' : pick([`${t} as the minimum, understood.`, `Good, I will skip anything below ${t}.`]);
+    case 'sources': return open ? 'Any source it is, I will search widely.' : pick([`${t}, good places to listen.`, `I will start with ${t}.`]);
+    default: return pick(['Got it.', 'Thanks, noted.', 'Understood.']);
+  }
+}
 
 const INTRO = 'Hi, I am Search04 Autopilot. Once you switch me on I search for you every day, check every page with AI, remove duplicates and unlock the opportunities that really match. I need seven quick answers first.';
 
@@ -217,12 +232,18 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
   const say = (role: Msg['role'], text: string) => setMsgs((m) => [...m, { role, text }]);
 
   // The model reacts in its own words, then the next question is always the fixed one, so the flow cannot go off track.
+  // It never waits long: the reply below is built instantly from the person's own words, and the model's own sentence replaces it
+  // only when the model is already loaded and answers within a moment.
   const advance = async (next: number, question: string, said: string, at: number) => {
-    setTyping(true);
-    const ack = await acknowledge(question, said);
-    if (!alive.current) return;
-    setTyping(false);
-    say('ai', ack ?? SCRIPTED_ACKS[at % SCRIPTED_ACKS.length]);
+    let line = quickAck(String(STEPS[at].key), said, at);
+    if (getHelperState().status === 'ready') {
+      setTyping(true);
+      const ack = await acknowledge(question, said, 900);
+      if (!alive.current) return;
+      setTyping(false);
+      if (ack) line = ack;
+    }
+    say('ai', line);
     setStep(next);
     setPicked([]);
     if (next < CONFIRM) say('ai', STEPS[next].q + ' ' + STEPS[next].hint);
