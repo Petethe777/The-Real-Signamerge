@@ -12,7 +12,7 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       // Makes SignalMerge installable and gives it a fast, offline-capable app shell.
       VitePWA({
-        registerType: 'prompt',            // a banner asks before a new version replaces the open one
+        registerType: 'autoUpdate',        // returning visitors get the newest version by themselves, so nobody keeps seeing an old page
         includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'robots.txt'],
         manifest: {
           id: '/',
@@ -20,7 +20,7 @@ export default defineConfig(({mode}) => {
           short_name: 'SignalMerge',
           description: 'The customer search engine: find businesses asking for what you sell.',
           lang: 'en',
-          start_url: '/dashboard',
+          start_url: '/',
           scope: '/',
           display: 'standalone',
           background_color: '#000000',
@@ -43,6 +43,7 @@ export default defineConfig(({mode}) => {
           navigateFallbackDenylist: [/^\/api\//, /^\/oauth\//, /^\/\.well-known\//, /^\/sse$/, /^\/messages$/, /^\/google.*\.html$/, /^\/robots\.txt$/],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
+          skipWaiting: true,
         },
       }),
     ],
