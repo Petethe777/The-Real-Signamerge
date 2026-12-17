@@ -293,7 +293,7 @@ export function acceptChatReply(raw: string | null | undefined): string | null {
 }
 
 /** One friendly sentence reacting to the person's answer. Uses the same in-browser model as the search helper. */
-export async function acknowledge(question: string, answer: string): Promise<string | null> {
+export async function acknowledge(question: string, answer: string, waitMs = 900): Promise<string | null> {
   if (state.status !== 'ready' || !pipePromise) return null;
   const run = async (): Promise<string | null> => {
     try {
@@ -312,6 +312,6 @@ export async function acknowledge(question: string, answer: string): Promise<str
   };
   const job = queue.then(run, run);                                       // one generation at a time, shared with search
   queue = job.catch(() => null);
-  const raw = await Promise.race([job, sleep(6000)]);                     // a chat reply is never worth a long wait
+  const raw = await Promise.race([job, sleep(waitMs)]);                   // a chat reply is never worth a long wait: the caller has an instant reply ready
   return acceptChatReply(raw);
 }
