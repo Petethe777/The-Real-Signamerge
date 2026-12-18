@@ -34,6 +34,11 @@ const LIVE_ERRORS: Record<string, string> = {
   not_eligible: 'Search is not available on your account right now. Please try again shortly.',
 };
 
+// Out of free searches but have credits: spend EXTRA_PRICE credits for EXTRA_COUNT more searches instead of buying the $20 pack.
+// Keep in sync with app_settings search_extra_price / search_extra_count (supabase-sql/extra-searches.sql).
+const EXTRA_PRICE = 20;
+const EXTRA_COUNT = 40;
+
 type Kind = 'web' | 'ecommerce' | 'realestate';
 /** The public data file only has teaser fields. Names and extras are optional so a missing one can never crash the page. */
 type Lead = Opportunity & { org?: string; project?: string; whyGood?: string; budget?: string; closesOn?: string; postedOn?: string };
@@ -170,8 +175,12 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
   const [liveBusy, setLiveBusy] = useState<string | null>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);   // 'Keep going' popup when the day's searches are used up
   const [liveErrors, setLiveErrors] = useState<Record<string, string>>({});
+  const [extraBusy, setExtraBusy] = useState<number | null>(null);          // turn that is buying more searches
+  const [extraErrors, setExtraErrors] = useState<Record<number, string>>({});
   const turnsRef = useRef<Turn[]>([]);
   turnsRef.current = turns;
+  const balanceRef = useRef<number | null>(null);
+  balanceRef.current = balance;
   const helper = useSyncExternalStore(subscribeHelper, getHelperState);
   const [view, setView] = useState<'chat' | 'saved'>('chat');
   const [model, setModel] = useState<SearchModel>('search03');            // which search model the search bar uses
@@ -228,7 +237,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
       if (error) {
         let code = 'server_error';
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); if (code === 'free_limit') setUpgradeOpen(true); return; }
+        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); if (code === 'free_limit' && (balanceRef.current ?? 0) < EXTRA_PRICE) setUpgradeOpen(true); return; }
         patch({ liveState: 'error' });
         return;
       }
@@ -341,6 +350,25 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
       ? { ...t, live: t.live.map((x) => (x.id === r.id ? { ...x, ...row, id: r.id, locked: false } : x)) }
       : t)));
     if (typeof row.balance === 'number') setBalance(row.balance);
+  };
+
+  /** Spend credits for more searches, then run the search that was blocked. Nothing is charged if anything goes wrong. */
+  const buyMoreSearches = async (turnId: number, message: string) => {
+    if (guest || extraBusy !== null) return;
+    setExtraBusy(turnId);
+    setExtraErrors((e) => ({ ...e, [turnId]: '' }));
+    const { data, error } = await supabase.rpc('buy_more_searches');
+    setExtraBusy(null);
+    if (error) {
+      const m = error.message || '';
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { setUpgradeOpen(true); return; }   // not enough credits: the $20 pack
+      setExtraErrors((e) => ({ ...e, [turnId]: 'Something went wrong. You have not been charged. Please try again.' }));
+      return;
+    }
+    const row = data as { balance?: number } | null;
+    if (typeof row?.balance === 'number') setBalance(row.balance);
+    setTurns((all) => all.map((x) => (x.id === turnId ? { ...x, status: 'thinking', liveState: 'loading', liveError: undefined } : x)));
+    runLive(turnId, message, 'opportunities');
   };
 
   const keyOf = (o: Lead) => (o.kind === 'web' ? o.state.replace(' (verify)', '') : o.group);
@@ -502,7 +530,13 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                                     <> <Link to="/contact-sales" className="sm-link">Create a free account</Link> to keep searching, or <Link to="/login" className="sm-link">log in</Link>.</>
                                   )}
                                   {!guest && t.liveError === LIVE_ERRORS.free_limit && (
-                                    <> <button type="button" className="sm-link" onClick={() => setUpgradeOpen(true)}>See credit packs</button></>
+                                    (balance ?? 0) >= EXTRA_PRICE ? (
+                                      <> <button type="button" className="sm-link" disabled={extraBusy !== null} onClick={() => buyMoreSearches(t.id, t.q)}>
+                                        {extraBusy === t.id ? 'Adding searches…' : `Use ${EXTRA_PRICE} credits for ${EXTRA_COUNT} more searches`}
+                                      </button>{extraErrors[t.id] ? <> {extraErrors[t.id]}</> : null}</>
+                                    ) : (
+                                      <> <button type="button" className="sm-link" onClick={() => setUpgradeOpen(true)}>See credit packs</button></>
+                                    )
                                   )}
                                 </p>
                               )}
