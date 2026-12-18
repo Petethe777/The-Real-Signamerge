@@ -13,8 +13,8 @@
 export const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
 
 export type Region = 'us' | 'anywhere';
-export interface Past { q: string; offering: string; region: Region }
-export interface Understood { offering: string; region: Region; clarify?: string; by: 'rules' | 'model' }
+export interface Past { q: string; offering: string; region: Region; place?: string }
+export interface Understood { offering: string; region: Region; place?: string; clarify?: string; by: 'rules' | 'model' }
 
 const MAX_LEN = 120;
 
@@ -87,20 +87,112 @@ function extractSellPhrase(text: string): string | null {
   return contentTokens(phrase).length ? phrase : null;
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// Places and "what kind of business am I": free rules, no AI. They turn
+//   "I'm looking for clients in Durban south Africa from web agency"
+// into: offering "website design and development", place "Durban, South Africa".
+// ---------------------------------------------------------------------------------------------------------------
+const PLACE_WORDS = new Set(['in', 'near', 'around', 'within', 'across']);
+const NOT_PLACE = new Set(['the', 'a', 'an', 'my', 'our', 'your', 'this', 'that', 'these', 'those', 'any', 'all', 'some', 'bulk', 'stock', 'store', 'stores', 'shop', 'shops', 'house', 'general', 'person', 'retail', 'wholesale', 'demand', 'need', 'touch', 'time', 'order', 'orders', 'advance', 'addition', 'case', 'particular', 'return', 'business', 'health', 'healthcare', 'tech', 'sales', 'marketing', 'construction', 'finance', 'real', 'fashion', 'food', 'manufacturing', 'education', 'hospitality', 'tourism', 'energy', 'mining', 'agriculture', 'logistics', 'software', 'person']);
+const PLACE_STOP = new Set(['from', 'for', 'who', 'that', 'which', 'with', 'and', 'but', 'to', 'as', 'because', 'so', 'looking', 'need', 'needs', 'want', 'wants', 'using', 'selling', 'offering', 'i', 'we', 'my', 'our', 'by', 'at', 'on', 'of', 'or', 'then', 'please', 'thanks', 'instead', 'im', "i'm"]);
+const KNOWN_PLACES = new Set([
+  // South Africa
+  'durban', 'cape town', 'johannesburg', 'joburg', 'pretoria', 'tshwane', 'port elizabeth', 'gqeberha', 'bloemfontein', 'east london', 'pietermaritzburg', 'polokwane', 'nelspruit', 'mbombela', 'kimberley', 'stellenbosch', 'sandton', 'soweto', 'ballito', 'umhlanga', 'centurion', 'midrand', 'rustenburg', 'richards bay', 'george', 'paarl', 'somerset west', 'kwazulu-natal', 'kwazulu natal', 'kzn', 'gauteng', 'western cape', 'eastern cape', 'free state', 'limpopo', 'mpumalanga', 'north west', 'northern cape',
+  // countries and big regions
+  'south africa', 'namibia', 'botswana', 'zimbabwe', 'zambia', 'mozambique', 'malawi', 'lesotho', 'eswatini', 'angola', 'kenya', 'nigeria', 'ghana', 'egypt', 'morocco', 'uganda', 'tanzania', 'rwanda', 'ethiopia', 'africa', 'europe', 'asia', 'canada', 'mexico', 'brazil', 'argentina', 'chile', 'colombia', 'uk', 'united kingdom', 'england', 'scotland', 'wales', 'ireland', 'france', 'germany', 'spain', 'italy', 'portugal', 'netherlands', 'belgium', 'sweden', 'norway', 'denmark', 'finland', 'poland', 'turkey', 'greece', 'uae', 'united arab emirates', 'dubai', 'abu dhabi', 'saudi arabia', 'qatar', 'israel', 'india', 'pakistan', 'bangladesh', 'china', 'japan', 'south korea', 'singapore', 'malaysia', 'indonesia', 'thailand', 'vietnam', 'philippines', 'australia', 'new zealand',
+  // big cities
+  'london', 'paris', 'berlin', 'madrid', 'rome', 'amsterdam', 'lagos', 'nairobi', 'accra', 'cairo', 'toronto', 'sydney', 'melbourne', 'mumbai', 'delhi', 'new york', 'los angeles', 'chicago', 'houston', 'miami', 'atlanta', 'dallas', 'austin', 'seattle', 'boston', 'denver', 'phoenix',
+  // US states
+  'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new hampshire', 'new jersey', 'new mexico', 'north carolina', 'north dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania', 'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'washington', 'west virginia', 'wisconsin', 'wyoming',
+]);
+const COUNTRIES = new Set(['south africa', 'namibia', 'botswana', 'zimbabwe', 'zambia', 'mozambique', 'malawi', 'lesotho', 'eswatini', 'angola', 'kenya', 'nigeria', 'ghana', 'egypt', 'morocco', 'uganda', 'tanzania', 'rwanda', 'ethiopia', 'canada', 'mexico', 'brazil', 'argentina', 'chile', 'colombia', 'uk', 'united kingdom', 'england', 'scotland', 'wales', 'ireland', 'france', 'germany', 'spain', 'italy', 'portugal', 'netherlands', 'belgium', 'sweden', 'norway', 'denmark', 'finland', 'poland', 'turkey', 'greece', 'uae', 'saudi arabia', 'qatar', 'israel', 'india', 'pakistan', 'bangladesh', 'china', 'japan', 'south korea', 'singapore', 'malaysia', 'indonesia', 'thailand', 'vietnam', 'philippines', 'australia', 'new zealand']);
+
+const titleCase = (s: string) => s.replace(/\b\p{L}[\p{L}'’-]*/gu, (w) => (w.length <= 3 && /^(uk|uae|usa|kzn)$/i.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()));
+
+/** How many leading words form a known place (longest match, up to 3 words). */
+function knownRun(ws: string[]): number {
+  for (let n = Math.min(3, ws.length); n >= 1; n--) if (KNOWN_PLACES.has(ws.slice(0, n).join(' ').toLowerCase())) return n;
+  return 0;
+}
+
+/** Finds "in Durban south Africa" (or "near Texas", "from Cape Town") and removes it from the text. */
+export function extractPlace(text: string): { place?: string; rest: string } {
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length - 1; i++) {
+    const prep = words[i].toLowerCase().replace(/[^a-z]/g, '');
+    const isFrom = prep === 'from';
+    if (!PLACE_WORDS.has(prep) && !isFrom) continue;
+    const take: string[] = [];
+    for (let j = i + 1; j < words.length && take.length < 4; j++) {
+      const raw = words[j];
+      const bare = raw.replace(/[^\p{L}'’.-]/gu, '').replace(/[.]+$/, '');
+      if (!bare || PLACE_STOP.has(bare.toLowerCase())) break;
+      take.push(bare);
+      if (/[.;!?]$/.test(raw)) break;
+    }
+    if (!take.length || NOT_PLACE.has(take[0].toLowerCase())) continue;
+
+    // 1. a chain of known places ("Durban south Africa" -> Durban + South Africa)
+    const parts: string[] = []; let used = 0;
+    while (used < take.length) { const n = knownRun(take.slice(used)); if (!n) break; parts.push(take.slice(used, used + n).join(' ')); used += n; }
+    let place = '';
+    if (parts.length) {
+      // "Durban, South Africa": a city or province before a country keeps a comma
+      place = parts.map(titleCase).join(', ');
+    } else if (!isFrom && /^\p{Lu}/u.test(take[0])) {
+      // 2. an unknown place typed with a capital letter ("Hluhluwe", "Port Shepstone")
+      const caps: string[] = [];
+      for (const w of take) { if (/^\p{Lu}/u.test(w)) caps.push(w); else break; }
+      used = caps.length; place = caps.join(' ');
+    }
+    if (!place) continue;
+    const rest = [...words.slice(0, i), ...words.slice(i + 1 + used)].join(' ');
+    return { place, rest };
+  }
+  return { rest: text };
+}
+
+/** "web agency", "we are an accounting firm" -> what a buyer would search for. */
+const SERVICE_SYNONYMS: Array<[RegExp, string]> = [
+  [/\b(web|website|web design|web development)\s*(agency|agencies|studio|company|freelancer|developer|designer|designers|developers|firm)\b|\bweb\s*design(ers?|ing)?\b|\bwebsite\s*(design|development|building|builder)\b|\bweb\s*development\b/i, 'website design and development'],
+  [/\b(digital|online)?\s*marketing\s*(agency|agencies|consultant|consultancy|firm|studio)\b|\bdigital marketing\b/i, 'digital marketing services'],
+  [/\bseo\b/i, 'SEO services'],
+  [/\bsocial media\b/i, 'social media management'],
+  [/\b(branding|logo|graphic design|graphic designer)\b/i, 'branding and graphic design'],
+  [/\b(app|mobile app|software)\s*(developer|developers|development|agency|company|studio|house)\b/i, 'software and app development'],
+  [/\b(it|managed it)\s*(support|services|company|consultant|firm)\b/i, 'IT support services'],
+  [/\b(accountant|accountants|accounting|bookkeeper|bookkeeping)\b/i, 'accounting and bookkeeping'],
+  [/\bcleaning\s*(company|service|services|business)\b|\bcleaners?\b/i, 'commercial cleaning services'],
+  [/\b(photographer|photography|videographer|video production)\b/i, 'photography and video production'],
+  [/\b(copywriter|copywriting|content writer|content agency)\b/i, 'copywriting and content'],
+  [/\b(printing|print shop|printer)\b/i, 'printing services'],
+  [/\b(security company|security services|alarm company)\b/i, 'security services'],
+  [/\b(recruiter|recruitment|staffing)\s*(agency|firm|company)?\b/i, 'recruitment services'],
+];
+const serviceFrom = (text: string): string | null => { for (const [re, label] of SERVICE_SYNONYMS) if (re.test(text)) return label; return null; };
+const SELLER_LEAD = /^(?:from|as|being)\s+(?:an?\s+|the\s+|my\s+|our\s+)?|^(?:i|we)(?:\s+am|\s+are|'m|'re)\s+(?:an?\s+|the\s+)?/i;
+
 export function understandByRules(message: string, history: Past[] = []): Understood {
-  const prev = history.length ? history[history.length - 1] : null;
+  const last = history.length ? history[history.length - 1] : null;
+  const answering = !!last && !last.offering;      // the last turn asked a question: this message is the answer
+  const prev = last && last.offering ? last : null;
   let text = message.trim();
 
   // Region words are consumed here, so they steer the search instead of polluting the phrase.
-  let region: Region = prev?.region ?? 'us';
-  if (ANYWHERE.test(text)) { region = 'anywhere'; text = text.replace(ANYWHERE, ' '); }
+  let region: Region = last?.region ?? 'us';
+  let sawAnywhere = false;
+  if (ANYWHERE.test(text)) { region = 'anywhere'; sawAnywhere = true; text = text.replace(ANYWHERE, ' '); }
   ANYWHERE.lastIndex = 0;
   if (US_ONLY.test(text)) { region = 'us'; text = text.replace(US_ONLY, ' '); }
   US_ONLY.lastIndex = 0;
 
   const asked = message.trim();
   if (HELP_Q.test(asked) && wordsOf(asked).length <= 6) return { offering: '', region, clarify: CLARIFY_HELP, by: 'rules' };
-  text = stripChatter(text.replace(/\s+/g, ' '));
+
+  // A named place ("in Durban south Africa") steers the search too.
+  const found = extractPlace(text.replace(/\s+/g, ' '));
+  text = stripChatter(found.rest);
 
   let mode: 'new' | 'replace' | 'combine' = 'new';
   if (prev) {
@@ -109,17 +201,29 @@ export function understandByRules(message: string, history: Past[] = []): Unders
     text = stripChatter(text);
   }
   text = text.replace(/[?!]+$/g, '').trim();
-  if (mode === 'new' && wordsOf(text).length > 8) text = extractSellPhrase(text) ?? text;
+
+  // "from web agency", "we are an accounting firm": who they are tells us what they sell.
+  text = text.replace(SELLER_LEAD, '').trim();
+  const service = serviceFrom(text);
+  if (service && mode !== 'combine') text = service;
+  else if (mode === 'new' && wordsOf(text).length > 8) text = extractSellPhrase(text) ?? text;
+
+  // A place from this message, or the one they already chose (when they are answering me or narrowing the last search).
+  let place = found.place;
+  if (!place && !sawAnywhere && last?.place && (answering || mode !== 'new')) place = last.place;
+  if (place) region = 'anywhere';
 
   if (contentTokens(text).length === 0) {
-    // Nothing new to search for. If they only changed the region ("anywhere"), re-use the last phrase.
-    if (prev && region !== prev.region) return { offering: prev.offering, region, by: 'rules' };
+    // Nothing new to search for. If they only changed the place or region, re-use the last phrase.
+    if (prev && place && place !== prev.place) return { offering: prev.offering, region: 'anywhere', place, by: 'rules' };
+    if (prev && (region !== prev.region || (sawAnywhere && prev.place))) return { offering: prev.offering, region, ...(place ? { place } : {}), by: 'rules' };
+    if (place) return { offering: '', region, place, clarify: `What do you offer to businesses in ${place}? For example “website design”, “cleaning services” or “accounting”.`, by: 'rules' };
     return { offering: '', region, clarify: HELP_Q.test(asked) ? CLARIFY_HELP : CLARIFY_EMPTY, by: 'rules' };
   }
 
   const offering = sanitizeOffering(mode === 'combine' && prev ? `${prev.offering} ${text}` : text);
   if (offering.length < 3) return { offering: '', region, clarify: CLARIFY_EMPTY, by: 'rules' };
-  return { offering, region, by: 'rules' };
+  return { offering, region, ...(place ? { place } : {}), by: 'rules' };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -245,6 +349,8 @@ async function askModel(message: string, history: Past[]): Promise<string | null
 export async function understand(message: string, history: Past[] = []): Promise<Understood> {
   const rules = understandByRules(message, history);
   if (rules.clarify) return rules;
+  // The rules already split out the place and recognised the kind of business: the small model could only blur that.
+  if (rules.place || SERVICE_SYNONYMS.some(([, label]) => label === rules.offering)) return rules;
 
   // Short, plain messages are already clean. Use the model only for chatty messages and follow-ups.
   const messy = wordsOf(message).length > 6 || history.length > 0;
