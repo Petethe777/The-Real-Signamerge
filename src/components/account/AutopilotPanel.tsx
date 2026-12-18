@@ -53,6 +53,7 @@ const STEPS: Array<{ key: keyof Answers | 'budget'; q: string; hint: string; pla
   { key: 'budget', q: 'How much may I spend per day?', hint: 'Minimum $250. Each search costs $0.50 and each unlocked opportunity costs the normal unlock price (free on the $100 and $250 credit packs). I never spend more than your balance.', placeholder: 'Daily budget in dollars', chips: ['250', '500', '1000'] },
 ];
 const CONFIRM = STEPS.length;
+const CHAT_IDEAS = ['Which opportunities should I focus on first?', 'Summarise what you have found so far', 'Which ones look the most urgent?'];
 // used when the chat model is not ready, is too slow, or says something that fails the safety checks
 const clip = (t: string) => { const x = t.replace(/\s+/g, ' ').trim(); return x.length > 40 ? x.slice(0, 38).trimEnd() + '…' : x; };
 /** An instant, friendly reaction that uses the person's own words. No waiting for any model. */
@@ -130,6 +131,9 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
   const [typing, setTyping] = useState(false);                         // the chat model is writing its reply
   const helper = useSyncExternalStore(subscribeHelper, getHelperState);
   const alive = useRef(true);
+  const [chat, setChat] = useState<Msg[]>([]);            // the chat with Autopilot, once the dashboard is showing
+  const [chatBusy, setChatBusy] = useState(false);
+  const chatEnd = useRef<HTMLDivElement>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const threadEnd = useRef<HTMLDivElement>(null);
   const known = useRef<Set<number>>(new Set());
@@ -223,8 +227,9 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
     if (phase === 'setup' && typing) onInput({ enabled: false, placeholder: 'Autopilot is typing…' });
     else if (phase === 'setup' && step < CONFIRM) onInput({ enabled: true, placeholder: STEPS[step].placeholder });
     else if (phase === 'setup') onInput({ enabled: false, placeholder: 'Review your settings above, then switch Autopilot on' });
-    else onInput({ enabled: false, placeholder: 'Autopilot works by itself. Use the dashboard above.' });
-  }, [phase, step, typing, onInput]);
+    else if (phase === 'dashboard') onInput({ enabled: !chatBusy, placeholder: chatBusy ? 'Autopilot is thinking…' : 'Ask Autopilot about your opportunities' });
+    else onInput({ enabled: false, placeholder: 'Loading Autopilot…' });
+  }, [phase, step, typing, chatBusy, onInput]);
 
   useEffect(() => { if (visible) threadEnd.current?.scrollIntoView({ block: 'end' }); }, [msgs, visible, phase]);
 
@@ -250,7 +255,36 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
     else say('ai', 'Thank you. Here is what I will do. Check it, then switch me on.');
   };
 
+  /** Chat about the opportunities found so far. The server reads the person's own results, so the answer is about THEIR list. */
+  const ask = useCallback(async (raw: string) => {
+    const text = raw.trim().slice(0, 300);
+    if (!text || chatBusy) return;
+    const history = chat.slice(-8).map((m) => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
+    setChat((c) => [...c, { role: 'user', text }]);
+    setChatBusy(true);
+    const sorry = 'I could not answer that just now. Please try again in a moment.';
+    let reply = sorry;
+    try {
+      const { data, error } = await supabase.functions.invoke('opportunity-chat', { body: { mode: 'search04', message: text, history } });
+      if (error) {
+        let code = '';
+        try { code = (await (error as { context?: Response }).context?.json())?.error ?? ''; } catch { /* no readable body */ }
+        reply = code === 'chat_limit' ? 'You have reached today’s chat limit. It opens up again within 24 hours.' : sorry;
+      } else {
+        reply = String((data as { reply?: string } | null)?.reply ?? '').trim() || sorry;
+      }
+    } catch { reply = sorry; }
+    if (!alive.current) return;
+    setChat((c) => [...c, { role: 'ai', text: reply }]);
+    setChatBusy(false);
+  }, [chat, chatBusy]);
+
+  useEffect(() => {
+    if (visible && chat.length > 0) chatEnd.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [chat, chatBusy, visible]);
+
   const answer = useCallback((raw: string) => {
+    if (phase === 'dashboard') { void ask(raw); return; }
     if (phase !== 'setup' || step >= CONFIRM || typing) return;
     const s = STEPS[step];
     const typed = raw.trim().slice(0, 300);
@@ -266,7 +300,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
       setAnswers((a) => ({ ...a, [s.key]: text }));
     }
     advance(step + 1, s.q, text, step);
-  }, [phase, step, picked, typing]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, step, picked, typing, ask]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(ref, () => ({ answer }), [answer]);
 
@@ -525,6 +559,24 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
           <ul className="sm-ap-events">{d.events.slice(0, 8).map((e) => <li key={e.id}><span>{new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> {e.message}</li>)}</ul>
         </section>
       )}
+      <section className="sm-ap-card" aria-label="Chat with Autopilot">
+        <h3>Chat with Autopilot</h3>
+        {chat.length === 0 && (
+          <>
+            <p className="sm-ap-muted">Ask me anything about the opportunities so far, even while I am still searching. Type in the bar below.</p>
+            <div className="sm-ap-chips">
+              {CHAT_IDEAS.map((c) => <button key={c} type="button" className="sm-ap-chip" disabled={chatBusy} onClick={() => void ask(c)}>{c}</button>)}
+            </div>
+          </>
+        )}
+        {(chat.length > 0 || chatBusy) && (
+          <div className="sm-ap-chat" aria-live="polite">
+            {chat.map((m, i) => <p key={i} className={`sm-ap-msg sm-ap-${m.role}`} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</p>)}
+            {chatBusy && <p className="sm-ap-msg sm-ap-ai sm-ap-typing" role="status" aria-label="Autopilot is thinking"><i /><i /><i /></p>}
+          </div>
+        )}
+        <div ref={chatEnd} />
+      </section>
       <p className="sm-ap-muted sm-ap-fine">Check each original source before reaching out. Autopilot qualifies pages with AI, which can make mistakes.</p>
       {toastBox}
     </div>
