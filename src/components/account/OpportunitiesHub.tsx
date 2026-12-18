@@ -1,7 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, useSyncExternalStore } from 'react';
 import { searchOpportunities } from '@/lib/searchOpportunities';
 import { LiveResultCard, type Found } from './LiveResultCard';
-import { understand, warmUpModel, getHelperState, subscribeHelper, type Region } from '@/lib/chatModel';
+import { understand, warmUpModel, getHelperState, subscribeHelper, type Region, type Understood } from '@/lib/chatModel';
+import { interpret } from '@/lib/understandAI';
+import { advise } from '@/lib/advisor';
+import { AI_CHAT_ON } from '@/lib/aiFlag';
 import { isSavedOpportunityVisible, stampForSavedLabel, keepFreshResults, stampForPublished, MAX_AGE_DAYS, RFP_MAX_AGE_DAYS } from '@/lib/freshness';
 import { logSearch } from '@/lib/visitor';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
@@ -39,6 +42,17 @@ const LIVE_ERRORS: Record<string, string> = {
 const EXTRA_PRICE = 20;
 const EXTRA_COUNT = 40;
 
+// Chat: a message that is a question or a request for advice is answered by the AI about the results on screen.
+// Anything that looks like a search ("only in Texas", "what about hoodies", "wholesale sneakers") still searches.
+const CHAT_START = /^(which|why|should|shall|could you|can you|can i|do you|would you|will you|tell me|explain|compare|recommend|suggest|summari[sz]e|help me|who|is |are |was |were |does |did |how (do|does|did|should|can|could|would|many|much|long|soon|likely)|what (do|does|did|should|would|is|are|was|were|kind|type|makes?|else)|what's|whats|where should|when should|give me|walk me|any advice|thoughts|i need advice)\b/i;
+const SEARCH_LIKE = /^((what|how) about\b|only\b|just\b|also\b|plus\b|and\b|but\b|in\b|near\b|around\b|anywhere\b|worldwide\b|switch\b|try\b)|\binstead\b/i;
+const isChatMessage = (msg: string, hasTurns: boolean) => {
+  if (!hasTurns) return false;
+  const m = msg.trim().replace(/^(hey|hi|hello|ok|okay|so|please)[,!.\s]+/i, '');   // “hey, which ones…” still counts
+  if (m.length < 4 || SEARCH_LIKE.test(m)) return false;
+  return m.endsWith('?') || CHAT_START.test(m);
+};
+
 type Kind = 'web' | 'ecommerce' | 'realestate';
 /** The public data file only has teaser fields. Names and extras are optional so a missing one can never crash the page. */
 type Lead = Opportunity & { org?: string; project?: string; whyGood?: string; budget?: string; closesOn?: string; postedOn?: string };
@@ -57,7 +71,7 @@ const PAGE = 5;          // results shown per answer before "Show more"
 const SAVED_PAGE = 20;   // cards shown at a time when browsing all saved opportunities
 const RECENT_KEY = 'sm_recent_searches';
 
-interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; unlockPrice?: number; offering?: string; region?: Region; clarify?: string }
+interface Turn { id: number; q: string; ids: number[]; status: 'thinking' | 'done'; shown: number; live: Found[]; liveState: LiveState; liveError?: string; unlockPrice?: number; offering?: string; region?: Region; place?: string; clarify?: string; chat?: { state: 'loading' | 'ok' | 'limit' | 'error'; text: string } }
 const BY_ID = new Map(LIVE.map((o) => [o.id, o] as const));
 
 /** Visitors who are not logged in: 3 free searches (the server enforces it by IP; this counter only shows "N left"). */
@@ -202,11 +216,25 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     try {
       // Understand the message first (rules always, the in-browser model when it is ready), using the conversation so far.
       const history = turnsRef.current
-        .filter((x) => x.id !== id && x.offering)
-        .map((x) => ({ q: x.q, offering: x.offering as string, region: x.region ?? 'us' }));
-      const u = await understand(v, history);
-      if (u.clarify) { patch({ liveState: 'clarify', clarify: u.clarify }); return; }   // nothing to search for: ask, and use no search
-      setTurns((all) => all.map((x) => (x.id === id ? { ...x, offering: u.offering, region: u.region, ids: searchOpportunities(LIVE, u.offering).map((o) => o.id) } : x)));
+        .filter((x) => x.id !== id && (x.offering || x.place))      // a turn that only asked a follow-up question still remembers the place
+        .map((x) => ({ q: x.q, offering: x.offering ?? '', region: x.region ?? 'us', place: x.place }));
+      // 1. The AI reads the request first (what they sell, which city or country, or one follow-up question).
+      // 2. If it is not available, the rules and the in-browser Hugging Face helper do it, as before.
+      let u: Understood | null = null;
+      if (!guest) {
+        const last = [...history].reverse().find((h) => h.offering);
+        const convo = turnsRef.current.filter((x) => x.id !== id && !x.chat).slice(-4).map((x) => ({
+          user: x.q,
+          assistant: x.clarify ?? (x.offering ? `Searched: ${x.offering}${x.place ? ' in ' + x.place : x.region === 'anywhere' ? ' worldwide' : ''}` : ''),
+        }));
+        const smart = await interpret(v, convo, last ? { offering: last.offering, place: last.place, region: last.region } : null);
+        if (smart?.action === 'ask') { patch({ liveState: 'clarify', clarify: smart.question }); return; }   // not clear enough: ask one question, use no search
+        if (smart?.action === 'search') u = { offering: smart.offering, region: smart.region, place: smart.place || undefined, by: 'model' };
+      }
+      if (!u) u = await understand(v, history);
+      if (u.clarify) { patch({ liveState: 'clarify', clarify: u.clarify, place: u.place, region: u.region }); return; }   // nothing to search for: ask, and use no search
+      const found = u;
+      setTurns((all) => all.map((x) => (x.id === id ? { ...x, offering: found.offering, region: found.region, place: found.place, ids: searchOpportunities(LIVE, found.offering).map((o) => o.id) } : x)));
 
       // Visitors who are not logged in: the free landing search. Names, links and titles never leave the server.
       if (guest) {
@@ -233,7 +261,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
         return;
       }
 
-      const { data, error } = await supabase.functions.invoke('discover-search', { body: { offering: u.offering, region: u.region } });
+      const { data, error } = await supabase.functions.invoke('discover-search', { body: { offering: u.offering, region: u.region, ...(u.place ? { place: u.place } : {}) } });
       if (error) {
         let code = 'server_error';
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
@@ -257,6 +285,36 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     runLive(1, startQ, 'email_link');
   }, [startQ, runLive]);
 
+  /** Chat about the results on screen. Nothing here costs a search or credits. */
+  const askChat = (message: string) => {
+    const prior = turnsRef.current;
+    const withResults = [...prior].reverse().find((t) => t.live.length > 0);
+    const results = (withResults?.live ?? []).slice(0, 20).map((r) => ({
+      title: r.locked ? null : r.title, domain: r.locked ? null : r.domain, published: r.published,
+      is_rfp: !!r.is_rfp, locked: !!r.locked, passages: r.passages.slice(0, 2),
+    }));
+    const history = prior.filter((t) => t.chat?.state === 'ok').slice(-4)
+      .flatMap((t) => [{ role: 'user', content: t.q }, { role: 'assistant', content: t.chat?.text ?? '' }]);
+    const id = Date.now();
+    setTurns((all) => [...all, { id, q: message, ids: [], status: 'thinking', shown: PAGE, live: [], liveState: 'ok', chat: { state: 'loading', text: '' } }]);
+    setQ(''); setView('chat'); setDrawer(false);
+    if (composerRef.current) composerRef.current.style.height = 'auto';
+    const finish = (chat: NonNullable<Turn['chat']>) => setTurns((all) => all.map((x) => (x.id === id ? { ...x, status: 'done', chat } : x)));
+    // Free answer from the results on screen (no AI service, no cost). The optional AI, when switched on, only improves on it.
+    const items = (withResults?.live ?? []).slice(0, 30).map((r, i) => ({
+      n: i + 1, name: r.locked ? `Result ${i + 1}` : r.title, site: r.locked ? null : r.domain, published: r.published,
+      rfp: !!r.is_rfp, locked: !!r.locked, text: r.passages[0],
+    }));
+    const local = () => advise(message, items, { mode: 'search03', offering: withResults?.offering, place: withResults?.place });
+    if (!AI_CHAT_ON) { finish({ state: 'ok', text: local() }); return; }
+    supabase.functions.invoke('opportunity-chat', {
+      body: { mode: 'search03', message, history, offering: withResults?.offering ?? null, region: withResults?.place ?? withResults?.region ?? null, results },
+    }).then(({ data, error }) => {
+      const text = error ? '' : String((data as { reply?: string } | null)?.reply ?? '').trim();
+      finish({ state: 'ok', text: text || local() });
+    }).catch(() => finish({ state: 'ok', text: local() }));
+  };
+
   const submit = (value: string) => {
     if (model === 'search04') {                                  // Search04: the search bar answers the setup questions
       apRef.current?.answer(value);
@@ -267,6 +325,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     const v = value.trim().slice(0, 120);
     if (!v) return;
     if (turns.some((t) => t.status === 'thinking')) return;   // one search at a time
+    if (!guest && isChatMessage(value, turns.length > 0)) { askChat(value.trim().slice(0, 300)); return; }   // a question: the AI answers
     const ids = searchOpportunities(LIVE, v).map((o) => o.id);
     const id = Date.now();
     setTurns((t) => [...t, { id, q: v, ids, status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }]);
@@ -491,7 +550,11 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                       <div className="sm-chat-bot">
                         <span className="sm-chat-avatar" aria-hidden="true"><Zap size={16} /></span>
                         <div className="sm-chat-bot-body">
-                          {t.status === 'thinking' ? (
+                          {t.chat ? (
+                            t.chat.state === 'loading'
+                              ? <p className="sm-chat-typing" role="status" aria-label="Thinking"><i /><i /><i /></p>
+                              : <p className="sm-chat-msg" style={{ whiteSpace: 'pre-wrap' }}>{t.chat.text}</p>
+                          ) : t.status === 'thinking' ? (
                             <p className="sm-chat-typing" role="status" aria-label="Searching"><i /><i /><i /></p>
                           ) : (
                             <>
@@ -500,7 +563,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                               {t.liveState === 'ok' && t.live.length > 0 && (
                                 <>
                                   <p className="sm-chat-msg">
-                                    I searched for “{t.offering ?? t.q}” {guest ? '' : t.region === 'anywhere' ? 'worldwide ' : 'in the US '}and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}{guest ? '.' : <>, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).</>}
+                                    I searched for “{t.offering ?? t.q}” {guest ? '' : t.place ? `in ${t.place} ` : t.region === 'anywhere' ? 'worldwide ' : 'in the US '}and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}{guest ? '.' : <>, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).</>}
                                   </p>
                                   <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} guest={guest} /></Fragment>)}</ol>
                                   {t.live.some((r) => r.locked) && (
@@ -514,13 +577,13 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                                       </p>
                                     )
                                   )}
-                                  <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”.</p>
+                                  <p className="sm-chat-note">These are public web pages, so they are signals, not guaranteed buyers. Check each page before you reach out. You can keep talking to narrow it down, for example “only in Texas” or “anywhere”, or ask me which results to focus on.</p>
                                 </>
                               )}
                               {t.liveState === 'ok' && t.live.length === 0 && (
                                 <p className="sm-chat-msg">
-                                  I searched for “{t.offering ?? t.q}” {t.region === 'anywhere' ? 'worldwide' : 'in the US'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
-                                  {t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
+                                  I searched for “{t.offering ?? t.q}” {t.place ? `in ${t.place}` : t.region === 'anywhere' ? 'worldwide' : 'in the US'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
+                                  {t.place ? ' Try different words, or a wider area such as the whole country.' : t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
                                 </p>
                               )}
                               {t.liveState === 'limit' && (
@@ -580,11 +643,11 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                 ref={composerRef}
                 rows={1}
                 value={q}
-                maxLength={model === 'search04' ? 300 : 120}
+                maxLength={300}
                 onChange={(e) => { setQ(e.target.value); grow(e.target); }}
                 onKeyDown={onKey}
                 disabled={model === 'search04' && !apInput.enabled}
-                placeholder={model === 'search04' ? apInput.placeholder : turns.length > 0 ? 'Narrow it down, or search for something else' : 'What do you sell?'}
+                placeholder={model === 'search04' ? apInput.placeholder : turns.length > 0 ? 'Narrow it down, ask me a question, or search again' : 'What do you sell?'}
               />
               <ModelPicker value={model} onChange={(m) => { setModel(m); setView('chat'); setQ(''); if (composerRef.current) composerRef.current.style.height = 'auto'; }} />
               <button type="submit" className="sm-chat-send" aria-label={model === 'search04' ? 'Send answer' : 'Search'} disabled={!q.trim() || (model === 'search04' && !apInput.enabled)}><ArrowUp size={20} /></button>
