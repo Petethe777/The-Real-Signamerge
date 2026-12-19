@@ -1,0 +1,95 @@
+/* New opportunity card layout: title, full description, dates and budget, then company and source at the bottom.
+   Uses the same colour variables as the rest of the site (--sm-*), so it follows the black and orange theme. */
+
+.sm-card--v2 {
+  padding: 20px 22px;
+}
+
+.sm-opp-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sm-ink);
+}
+
+.sm-opp-place {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--sm-muted);
+}
+
+.sm-opp-desc {
+  margin-top: 14px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--sm-ink);
+}
+.sm-opp-desc p {
+  margin: 0 0 0.6em;
+}
+.sm-opp-desc p:last-child {
+  margin-bottom: 0;
+}
+.sm-opp-desc .sm-opp-why {
+  font-size: 0.9375rem;
+  color: var(--sm-muted);
+}
+
+.sm-opp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 24px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--sm-line);
+}
+.sm-opp-facts dt {
+  margin: 0 0 3px;
+  font-size: 0.8125rem;
+  color: var(--sm-muted);
+}
+.sm-opp-facts dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+.sm-opp-facts dd.sm-opp-budget {
+  font-size: 1.125rem;
+  color: var(--sm-orange);
+}
+.sm-opp-facts dd.sm-opp-muted {
+  font-weight: 400;
+  color: var(--sm-muted);
+}
+
+.sm-opp-source {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--sm-line);
+  font-size: 0.9375rem;
+  color: var(--sm-muted);
+}
+.sm-opp-source-label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sm-opp-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--sm-ink);
+}
+
+/* On saved opportunities the existing contact block follows the Source block, so it does not need its own divider. */
+.sm-opp-source + .sm-contact {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
