@@ -1,5 +1,7 @@
-import { Fragment, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { stampForPublished } from '@/lib/freshness';
+import { findBudget, splitPost } from '@/lib/opportunityText';
+import './opportunity-card.css';
 
 /** One live web result. `locked` results have the name, source and link BLURRED until the person pays credits. */
 export interface Found {
@@ -40,57 +42,67 @@ function Blurred({ kind }: { kind: string }) {
   return <span aria-hidden="true" style={BLUR}>{STAND_IN[kind] ?? STAND_IN.name}</span>;
 }
 
-/** Turns "[[name]] is looking for ..." into text with a blurred stand-in where each marker was. */
-function withBlur(text: string) {
-  return text.split(/(\[\[(?:name|link|email|phone|handle)\]\])/g).map((part, i) => {
-    const m = part.match(/^\[\[([a-z]+)\]\]$/);
-    return <Fragment key={i}>{m ? <Blurred kind={m[1]} /> : part}</Fragment>;
-  });
-}
-
+/**
+ * Layout: title, the full description, dates and budget, then the company and source at the bottom.
+ * The description never contains the company name or links: splitPost() moves them to the Source block.
+ */
 export function LiveResultCard({ r, price, busy, error, onUnlock, guest }: Props) {
   const stamp = stampForPublished(r.published);
-  return (
-    <li className="sm-card">
-      <div className="sm-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-        <div className="sm-card-who">
-          {r.locked || !r.url ? (
-            <>
-              <strong>{r.title}</strong>
-              {r.locked && (
-                <span className="sm-side-hint" style={{ margin: 0 }} title="Unlock to see the company and the source">
-                  <Blurred kind="name" /> · <Blurred kind="link" />
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <a className="sm-link" href={r.url} target="_blank" rel="noopener noreferrer nofollow"><strong>{r.title}</strong></a>
-              {r.domain && <span className="sm-side-hint" style={{ margin: 0 }}>{r.domain}</span>}
-            </>
-          )}
-        </div>
-        {stamp && <span className="sm-side-hint" style={{ margin: 0, whiteSpace: 'nowrap', textAlign: 'right' }}>{stamp}</span>}
-      </div>
+  const post = splitPost(r.passages, !!r.locked);
+  const budget = findBudget(r.passages.join(' '));
+  const extraLinks = post.links.filter((l) => !r.url || !r.url.includes(l));
+  const hasSource = r.locked || r.domain || r.url || post.emails.length > 0 || post.phones.length > 0 || extraLinks.length > 0;
 
-      {r.passages.length > 0 && (
-        <blockquote className="sm-post">
-          {r.passages.map((p, i) => <p key={i} style={{ margin: i ? '6px 0 0' : 0 }}>{r.locked ? withBlur(p) : p}</p>)}
-        </blockquote>
+  return (
+    <li className="sm-card sm-card--v2">
+      <h3 className="sm-opp-title">{r.title}</h3>
+
+      {post.paragraphs.length > 0 && (
+        <div className="sm-opp-desc">
+          {post.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        </div>
       )}
 
-      <div className="sm-contact">
-        {r.locked ? (
-          <>
-            <button type="button" className="sm-btn sm-btn-primary" disabled={busy} onClick={() => onUnlock(r)}>
-              {guest ? 'Create a free account to unlock' : busy ? 'Unlocking…' : `Unlock name and source · $${price}`}
-            </button>
-            {error && <p className="sm-form-error" role="alert" style={{ margin: '8px 0 0' }}>{error}</p>}
-          </>
-        ) : r.url ? (
-          <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>
-        ) : null}
-      </div>
+      <dl className="sm-opp-facts">
+        <div>
+          <dt>Posted</dt>
+          <dd className={stamp ? undefined : 'sm-opp-muted'}>{stamp ?? 'Date not stated'}</dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd className={budget ? 'sm-opp-budget' : 'sm-opp-muted'}>{budget ?? 'Not stated'}</dd>
+        </div>
+      </dl>
+
+      {hasSource && (
+        <div className="sm-opp-source">
+          <span className="sm-opp-source-label">Company and source</span>
+          {r.locked ? (
+            <>
+              <div className="sm-opp-source-row" title="Unlock to see the company and the source">
+                <Blurred kind="name" />
+                <Blurred kind="link" />
+              </div>
+              <div className="sm-contact" style={{ marginTop: 0, paddingTop: 0, border: 0 }}>
+                <button type="button" className="sm-btn sm-btn-primary" disabled={busy} onClick={() => onUnlock(r)}>
+                  {guest ? 'Create a free account to unlock' : busy ? 'Unlocking…' : `Unlock name and source · $${price}`}
+                </button>
+                {error && <p className="sm-form-error" role="alert" style={{ margin: '8px 0 0' }}>{error}</p>}
+              </div>
+            </>
+          ) : (
+            <div className="sm-opp-source-row">
+              {r.domain && <span>{r.domain}</span>}
+              {post.emails.map((e) => <a key={e} className="sm-link" href={`mailto:${e}`}>{e}</a>)}
+              {post.phones.map((t) => <span key={t}>{t}</span>)}
+              {extraLinks.map((l) => (
+                <a key={l} className="sm-link" href={/^https?:\/\//i.test(l) ? l : `https://${l}`} target="_blank" rel="noopener noreferrer nofollow">{l}</a>
+              ))}
+              {r.url && <a className="sm-btn sm-btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer nofollow">Open source</a>}
+            </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }
