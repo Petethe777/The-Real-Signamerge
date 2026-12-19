@@ -17,6 +17,7 @@ import { CreditsPopup } from './CreditsPopup';
 import { AutopilotPanel, type AutopilotHandle } from './AutopilotPanel';
 import { ModelPicker, type SearchModel } from './ModelPicker';
 import './hub-chat.css';
+import './opportunity-card.css';
 
 interface Contact {
   opportunity_id: number;
