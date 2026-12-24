@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { openCreditsPopup } from '@/lib/creditsPopupBus';
 import { Bell, Download, ExternalLink, Pause, Play, Settings2, Square } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { acknowledge, getHelperState, subscribeHelper, warmUpModel } from '@/lib/chatModel';
@@ -112,7 +113,6 @@ function friendly(message: string): string {
 }
 
 export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function AutopilotPanel({ guest, visible, balance, onSpend, onInput }, ref) {
-  const navigate = useNavigate();
   const [phase, setPhase] = useState<'loading' | 'setup' | 'dashboard'>('loading');
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>(EMPTY);
@@ -405,7 +405,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
           <div className="sm-ap-card sm-ap-notice">
             <strong>Autopilot needs at least {usd(MIN_BUDGET)} in credits to switch on.</strong>
             <span>You have {usd(balance ?? 0)}. You can answer the questions now and top up before the last step.</span>
-            <button type="button" className="sm-btn sm-btn-primary" onClick={() => navigate('/buy-credits?pack=250')}>Buy credits</button>
+            <button type="button" className="sm-btn sm-btn-primary" onClick={() => openCreditsPopup('general', 250)}>Buy credits</button>
           </div>
         )}
         <div className="sm-ap-chat" aria-live="polite">
@@ -447,7 +447,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               <span>I agree that Search04 Autopilot may automatically spend up to {usd(budget)} a day from my credits on searches ($0.50 each) and on unlocking opportunities, until I pause or stop it.</span>
             </label>
-            {setupError && <p className="sm-form-error" role="alert">{setupError}{setupError.includes('$250') && <> <Link to="/buy-credits?pack=250" className="sm-link">Buy credits</Link></>}</p>}
+            {setupError && <p className="sm-form-error" role="alert">{setupError}{setupError.includes('$250') && <> <button type="button" className="sm-link" onClick={() => openCreditsPopup('general', 250)}>Buy credits</button></>}</p>}
             <div className="sm-ap-row">
               <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" disabled={!consent || activating} onClick={activate}>{activating ? 'Switching on…' : 'Switch Autopilot on'}</button>
               <button type="button" className="sm-btn sm-btn-ghost" onClick={() => restart(dash?.configured ? dash : null)}>Start over</button>
@@ -486,7 +486,7 @@ export const AutopilotPanel = forwardRef<AutopilotHandle, Props>(function Autopi
       </div>
 
       {info.tone === 'wait' && d.today.status === 'waiting_credits' && (
-        <div className="sm-ap-card sm-ap-notice"><strong>Your credits are too low.</strong><span>Autopilot resumes by itself after you top up.</span><button type="button" className="sm-btn sm-btn-primary" onClick={() => navigate('/buy-credits?pack=250')}>Buy credits</button></div>
+        <div className="sm-ap-card sm-ap-notice"><strong>Your credits are too low.</strong><span>Autopilot resumes by itself after you top up.</span><button type="button" className="sm-btn sm-btn-primary" onClick={() => openCreditsPopup('credits', 250)}>Buy credits</button></div>
       )}
 
       <div className="sm-ap-grid">
