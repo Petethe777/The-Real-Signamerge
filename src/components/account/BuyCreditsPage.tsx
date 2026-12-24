@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { AccountShell } from './AccountShell';
-import { CreditsPopup, type CreditsPopupReason } from './CreditsPopup';
+import { openCreditsPopup } from '@/lib/creditsPopupBus';
 import { AUTO_CHECKOUT, CREDIT_PACKS, SUPPORT_EMAIL, formatZar } from '@/data/creditPacks';
 import { offerText, timeLeft, useBonusStatus } from '@/lib/useBonusStatus';
+import { useYocoCheckout } from '@/lib/useYocoCheckout';
 
 interface Claim {
   id: number;
@@ -31,9 +32,8 @@ export default function BuyCreditsPage() {
     return CREDIT_PACKS.some((p) => p.credits === wanted) ? wanted : CREDIT_PACKS[1].credits;
   });
   const [agreed, setAgreed] = useState(false);
-  const [manual, setManual] = useState(false);       // automatic checkout unavailable: use the static Yoco link
-  const [starting, setStarting] = useState(false);
-  const [reason, setReason] = useState<string | null>(null);   // why automatic checkout failed
+  const checkout = useYocoCheckout();                // same Yoco steps as the credits popup
+  const { manual, starting, reason } = checkout;
   const [params] = useSearchParams();
   const payment = params.get('payment');
   const [balance, setBalance] = useState<number | null>(null);
@@ -41,7 +41,6 @@ export default function BuyCreditsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [popup, setPopup] = useState<CreditsPopupReason | null>(null);   // 'Keep going' popup when someone arrives out of credits or searches
 
   const pack = CREDIT_PACKS.find((p) => p.credits === credits)!;
   const bonus = useBonusStatus();
@@ -70,43 +69,9 @@ export default function BuyCreditsPage() {
     return () => clearInterval(timer);
   }, [payment]);
 
-  const startCheckout = async () => {
-    // Switch off in creditPacks.ts to use only the static Yoco links.
-    if (!AUTO_CHECKOUT) {
-      window.open(pack.url, '_blank', 'noopener');
-      setManual(true);
-      return;
-    }
-    setStarting(true);
+  const startCheckout = () => {
     setMessage(null);
-    setReason(null);
-    let why = 'unknown';
-    try {
-      const { data, error } = await supabase.functions.invoke('create-checkout', { body: { credits } });
-      if (!error && data?.redirectUrl) {
-        window.location.href = data.redirectUrl;
-        return;
-      }
-      if (error) {
-        const ctx = (error as { context?: Response }).context;
-        const status = ctx?.status;
-        let code = '';
-        try {
-          const body = await ctx?.json();
-          code = body?.error ?? '';
-          if (body?.detail) code += ` (${body.detail})`;
-        } catch { /* no body */ }
-        why = code || (status === 404 ? 'function_not_deployed' : status ? `http_${status}` : error.name || 'network_error');
-      } else {
-        why = 'no_redirect_url';
-      }
-    } catch (e) {
-      why = e instanceof Error ? e.message : 'unexpected_error';
-    }
-    console.error('Automatic checkout failed:', why);
-    setReason(why);
-    setStarting(false);
-    setManual(true);
+    checkout.start(pack);
   };
 
   useEffect(() => {
@@ -117,7 +82,7 @@ export default function BuyCreditsPage() {
       loadClaims();
       const from = new URLSearchParams(window.location.search).get('from');
       if (from === 'low' || from === 'searches') {
-        setPopup(from === 'low' ? 'credits' : 'searches');
+        openCreditsPopup(from === 'low' ? 'credits' : 'searches');
         const rest = new URLSearchParams(window.location.search);
         rest.delete('from');
         navigate({ search: rest.toString() }, { replace: true });   // a refresh will not show it again
@@ -184,7 +149,7 @@ export default function BuyCreditsPage() {
                 type="radio"
                 name="pack"
                 checked={credits === p.credits}
-                onChange={() => { setCredits(p.credits); setAgreed(false); setManual(false); }}
+                onChange={() => { setCredits(p.credits); setAgreed(false); checkout.reset(); }}
               />
               <span className="sm-check-text">
                 <strong>{p.credits} credits</strong> for ${p.usd} USD
@@ -275,12 +240,6 @@ export default function BuyCreditsPage() {
 
         <p className="sm-form-foot">Problem with a payment? Email {SUPPORT_EMAIL}.</p>
       </div>
-      <CreditsPopup
-        open={popup !== null}
-        reason={popup ?? 'general'}
-        onClose={() => setPopup(null)}
-        onChoose={(p) => { setCredits(p.credits); setAgreed(false); setManual(false); }}
-      />
     </AccountShell>
   );
 }
