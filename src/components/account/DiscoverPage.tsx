@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { logSearch } from '@/lib/visitor';
 import { AccountShell } from './AccountShell';
-import { CreditsPopup } from './CreditsPopup';
+import { openCreditsPopup } from '@/lib/creditsPopupBus';
 import { LiveResultCard, type Found } from './LiveResultCard';
 import { MAX_AGE_DAYS, RFP_MAX_AGE_DAYS, keepFreshResults, stampForPublished } from '@/lib/freshness';
 
@@ -31,7 +31,6 @@ export default function DiscoverPage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code: string; text: string } | null>(null);
-  const [showUpsell, setShowUpsell] = useState(false);
   const [results, setResults] = useState<Found[] | null>(null);
   const [searched, setSearched] = useState('');
   const [price, setPrice] = useState(2);                       // credits to reveal one hidden result (from the database)
@@ -56,7 +55,6 @@ export default function DiscoverPage() {
     setError(null);
     if (q.length < 3) return setError({ code: 'invalid_query', text: ERRORS.invalid_query });
     setBusy(true);
-    setShowUpsell(false);
     try {
       const { data, error: err } = await supabase.functions.invoke('discover-search', { body: { offering: q, region } });
       if (err) {
@@ -84,7 +82,7 @@ export default function DiscoverPage() {
     setUnlocking(null);
     if (err) {
       const m = err.message || '';
-      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { navigate('/buy-credits?from=low'); return; }
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { openCreditsPopup('credits'); return; }
       const msg = m.includes('result_not_available')
         ? 'This result has expired. Please search again. You have not been charged.'
         : 'Something went wrong. You have not been charged. Please try again.';
@@ -136,11 +134,10 @@ export default function DiscoverPage() {
             </div>
           </form>
 
-          <CreditsPopup open={showUpsell} reason="searches" onClose={() => setShowUpsell(false)} />
-          {!showUpsell && status && status.free_left <= 0 && (
+          {status && status.free_left <= 0 && (
             <p className="sm-side-hint">
               You have used your searches for now.{' '}
-              <button type="button" className="sm-link" onClick={() => setShowUpsell(true)}>See credit packs</button>
+              <button type="button" className="sm-link" onClick={() => openCreditsPopup('searches')}>See credit packs</button>
             </p>
           )}
 
@@ -175,7 +172,7 @@ export default function DiscoverPage() {
               {results.some((r) => r.locked) && (
                 <p className="sm-side-hint">
                   Names and sources are hidden. Unlock a result for ${price} to see who it is and open the page. The $100 and $250 credit packs include full search for free.{' '}
-                  <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                  <button type="button" className="sm-link" onClick={() => openCreditsPopup('general')}>See the packs</button>.
                 </p>
               )}
               <p className="sm-side-hint">
