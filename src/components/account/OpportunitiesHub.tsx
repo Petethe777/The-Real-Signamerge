@@ -13,7 +13,7 @@ import { ArrowUp, Bookmark, Lock, Menu, Plus, X, Zap } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { OPPORTUNITIES, type Opportunity } from '@/data/opportunities';
 import { AccountShell } from './AccountShell';
-import { CreditsPopup } from './CreditsPopup';
+import { openCreditsPopup as openCredits } from '@/lib/creditsPopupBus';
 import { AutopilotPanel, type AutopilotHandle } from './AutopilotPanel';
 import { ModelPicker, type SearchModel } from './ModelPicker';
 import './hub-chat.css';
@@ -188,7 +188,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     startQ ? [{ id: 1, q: startQ, ids: searchOpportunities(LIVE, startQ).map((o) => o.id), status: 'thinking', shown: PAGE, live: [], liveState: 'loading' }] : []);
   const startedRef = useRef(false);
   const [liveBusy, setLiveBusy] = useState<string | null>(null);
-  const [upgradeOpen, setUpgradeOpen] = useState(false);   // 'Keep going' popup when the day's searches are used up
+
   const [liveErrors, setLiveErrors] = useState<Record<string, string>>({});
   const [extraBusy, setExtraBusy] = useState<number | null>(null);          // turn that is buying more searches
   const [extraErrors, setExtraErrors] = useState<Record<number, string>>({});
@@ -266,7 +266,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
       if (error) {
         let code = 'server_error';
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
-        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); if (code === 'free_limit' && (balanceRef.current ?? 0) < EXTRA_PRICE) setUpgradeOpen(true); return; }
+        if (LIVE_ERRORS[code]) { patch({ liveState: 'limit', liveError: LIVE_ERRORS[code] }); if (code === 'free_limit' && (balanceRef.current ?? 0) < EXTRA_PRICE) openCredits('searches'); return; }
         patch({ liveState: 'error' });
         return;
       }
@@ -377,7 +377,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     setBusy(null);
     if (error) {
       const m = error.message || '';
-      if (m.includes('insufficient_credits')) { navigate('/buy-credits?from=low'); return; }   // out of credits: show the $20 starter offer
+      if (m.includes('insufficient_credits')) { openCredits('credits'); return; }   // out of credits: popup with the packs and Yoco checkout
       const msg = m.includes('contact_not_available')
         ? 'Contact details for this lead are not available yet. You have not been charged.'
         : 'Something went wrong. You have not been charged. Please try again.';
@@ -398,7 +398,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     setLiveBusy(null);
     if (error) {
       const m = error.message || '';
-      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { navigate('/buy-credits?from=low'); return; }
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { openCredits('credits'); return; }
       const msg = m.includes('result_not_available')
         ? 'This result has expired. Please search again. You have not been charged.'
         : 'Something went wrong. You have not been charged. Please try again.';
@@ -421,7 +421,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
     setExtraBusy(null);
     if (error) {
       const m = error.message || '';
-      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { setUpgradeOpen(true); return; }   // not enough credits: the $20 pack
+      if (m.includes('insufficient_credits') || m.includes('purchase_required')) { openCredits('credits'); return; }   // not enough credits
       setExtraErrors((e) => ({ ...e, [turnId]: 'Something went wrong. You have not been charged. Please try again.' }));
       return;
     }
@@ -486,7 +486,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
               <span>Welcome offer: {offerText(bonus.bonuses)} on your first purchase{bonus.expiresAt ? `, if you buy within ${timeLeft(bonus.expiresAt)}` : ''}.</span>
             )}
             <div className="sm-chat-credit-actions">
-              <Link to="/buy-credits" className="sm-btn sm-btn-primary">Buy credits</Link>
+              <button type="button" className="sm-btn sm-btn-primary" onClick={() => openCredits('general')}>Buy credits</button>
               <Link to="/discover" className="sm-btn sm-btn-ghost">Search the web</Link>
             </div>
           </div>
@@ -574,7 +574,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                                       </p>
                                     ) : (
                                       <p className="sm-chat-note">
-                                        Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <Link to="/buy-credits" className="sm-link">See the packs</Link>.
+                                        Names and sources are hidden. Unlock a result for ${t.unlockPrice ?? 2} to see who it is and open the page. The $100 and $250 credit packs include full search for free. <button type="button" className="sm-link" onClick={() => openCredits('general')}>See the packs</button>.
                                       </p>
                                     )
                                   )}
@@ -599,7 +599,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                                         {extraBusy === t.id ? 'Adding searches…' : `Use ${EXTRA_PRICE} credits for ${EXTRA_COUNT} more searches`}
                                       </button>{extraErrors[t.id] ? <> {extraErrors[t.id]}</> : null}</>
                                     ) : (
-                                      <> <button type="button" className="sm-link" onClick={() => setUpgradeOpen(true)}>See credit packs</button></>
+                                      <> <button type="button" className="sm-link" onClick={() => openCredits('searches')}>See credit packs</button></>
                                     )
                                   )}
                                 </p>
@@ -662,7 +662,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
           </div>
         </section>
       </div>
-      <CreditsPopup open={upgradeOpen} reason="searches" onClose={() => setUpgradeOpen(false)} />
+      
     </AccountShell>
   );
 }
