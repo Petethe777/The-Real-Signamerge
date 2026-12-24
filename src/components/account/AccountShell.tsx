@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Zap } from 'lucide-react';
+import { CreditsPopupHost } from './CreditsPopup';
 import '../landing/landing.css';
 import './account.css';
 
@@ -28,6 +29,7 @@ export function AccountShell({ children, navAction, wide }: AccountShellProps) {
         </div>
       </header>
       <main className={`sm-account-main${wide ? ' sm-account-main--wide' : ''}`}>{children}</main>
+      <CreditsPopupHost />   {/* opens when any "Buy credits" button calls openCreditsPopup() */}
     </div>
   );
 }
