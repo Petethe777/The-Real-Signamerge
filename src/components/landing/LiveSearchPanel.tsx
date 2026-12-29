@@ -160,7 +160,7 @@ export function LiveSearchPanel({
                       </div>
                       <span className="sm-ls-fresh">New</span>
                     </div>
-                    <p className="sm-ls-quote">&ldquo;{r.content}&rdquo;</p>
+                    <p className="sm-ls-quote">{r.content}</p>
                     <div className="sm-ls-locked">
                       <LockSvg />
                       <span className="sm-blur" aria-hidden="true">https://source-link.example/post</span>
