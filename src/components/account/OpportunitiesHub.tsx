@@ -570,7 +570,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                                   {t.live.some((r) => r.locked) && (
                                     guest ? (
                                       <p className="sm-chat-note">
-                                        Names and sources are hidden. <Link to="/contact-sales" className="sm-link">Create a free account</Link> to unlock them with credits. Already have one? <Link to="/login" className="sm-link">Log in</Link>.
+                                        Only signed-up users can see contact details. <Link to="/contact-sales" className="sm-link">Sign up free</Link> to see contacts for up to 3 large private deals. Already have one? <Link to="/login" className="sm-link">Log in</Link>.
                                       </p>
                                     ) : (
                                       <p className="sm-chat-note">
@@ -656,9 +656,6 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
             {helper.status === 'loading' && (
               <p className="sm-chat-fine" role="status">Getting the chat helper ready ({helper.progress}%). You can keep searching meanwhile.</p>
             )}
-            <p className="sm-chat-fine">
-              Check each original source before reaching out or bidding. Budgets that start with “Est.” are our own estimates, not figures from the buyer.
-            </p>
           </div>
         </section>
       </div>
