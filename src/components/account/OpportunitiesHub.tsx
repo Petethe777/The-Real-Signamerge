@@ -653,6 +653,11 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
               <ModelPicker value={model} onChange={(m) => { setModel(m); setView('chat'); setQ(''); if (composerRef.current) composerRef.current.style.height = 'auto'; }} />
               <button type="submit" className="sm-chat-send" aria-label={model === 'search04' ? 'Send answer' : 'Search'} disabled={!q.trim() || (model === 'search04' && !apInput.enabled)}><ArrowUp size={20} /></button>
             </form>
+            {guest && (
+              <p className="sm-chat-fine" style={{ fontSize: 13 }}>
+                <strong>3 free searches, no signup needed.</strong> To see contact details, <Link to="/contact-sales" className="sm-link">sign up free</Link>. You get contacts for up to 3 large private deals.
+              </p>
+            )}
             {helper.status === 'loading' && (
               <p className="sm-chat-fine" role="status">Getting the chat helper ready ({helper.progress}%). You can keep searching meanwhile.</p>
             )}
