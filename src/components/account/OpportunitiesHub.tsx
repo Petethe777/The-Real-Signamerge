@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, useSyncExternalStore } from 'react';
 import { searchOpportunities } from '@/lib/searchOpportunities';
 import { LiveResultCard, type Found } from './LiveResultCard';
-import { understand, warmUpModel, getHelperState, subscribeHelper, type Region, type Understood } from '@/lib/chatModel';
+import { understand, namesUS, extractPlace, warmUpModel, getHelperState, subscribeHelper, type Region, type Understood } from '@/lib/chatModel';
 import { interpret } from '@/lib/understandAI';
 import { advise } from '@/lib/advisor';
 import { AI_CHAT_ON } from '@/lib/aiFlag';
@@ -234,14 +234,17 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
       }
       if (!u) u = await understand(v, history);
       if (u.clarify) { patch({ liveState: 'clarify', clarify: u.clarify, place: u.place, region: u.region }); return; }   // nothing to search for: ask, and use no search
-      const found = u;
+      // A country the person typed must never be lost, whichever helper read the message.
+      const typed = extractPlace(v).place ?? (namesUS(v) ? 'United States' : undefined);
+      const found = !u.place && typed ? { ...u, place: typed } : u;
+      u = found;
       setTurns((all) => all.map((x) => (x.id === id ? { ...x, offering: found.offering, region: found.region, place: found.place, ids: searchOpportunities(LIVE, found.offering).map((o) => o.id) } : x)));
 
       // Visitors who are not logged in: the free landing search. Names, links and titles never leave the server.
       if (guest) {
         const used = readGuestUsed();
         if (used >= GUEST_LIMIT) { patch({ liveState: 'limit', liveError: GUEST_LIMIT_TEXT }); return; }
-        const res = await fetch(`/api/landing-search?q=${encodeURIComponent(u.offering)}`);
+        const res = await fetch(`/api/landing-search?q=${encodeURIComponent(u.offering)}&place=${encodeURIComponent(u.place ?? '')}`);
         const data = await res.json();
         if (data.limitReached) { writeGuestUsed(GUEST_LIMIT); patch({ liveState: 'limit', liveError: GUEST_LIMIT_TEXT }); return; }
         if (!Array.isArray(data.results)) { patch({ liveState: 'error' }); return; }
@@ -564,7 +567,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                               {t.liveState === 'ok' && t.live.length > 0 && (
                                 <>
                                   <p className="sm-chat-msg">
-                                    I searched for “{t.offering ?? t.q}” {guest ? '' : t.place ? `in ${t.place} ` : t.region === 'anywhere' ? 'worldwide ' : 'in the US '}and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}{guest ? '.' : <>, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).</>}
+                                    I searched for “{t.offering ?? t.q}” {t.place ? `in ${t.place} ` : 'worldwide '}and found <strong>{t.live.length}</strong> recent {t.live.length === 1 ? 'result' : 'results'}{guest ? '.' : <>, all published in the last {MAX_AGE_DAYS} days (RFPs: {RFP_MAX_AGE_DAYS}).</>}
                                   </p>
                                   <ol className="sm-results" style={{ minHeight: 0 }}>{t.live.map((r) => <Fragment key={r.id}><LiveResultCard r={r} price={t.unlockPrice ?? 2} busy={liveBusy === r.id} error={liveErrors[r.id]} onUnlock={(x) => unlockLive(t.id, x)} guest={guest} /></Fragment>)}</ol>
                                   {t.live.some((r) => r.locked) && (
@@ -583,7 +586,7 @@ export default function OpportunitiesHub({ handleLogout, guest = false }: { hand
                               )}
                               {t.liveState === 'ok' && t.live.length === 0 && (
                                 <p className="sm-chat-msg">
-                                  I searched for “{t.offering ?? t.q}” {t.place ? `in ${t.place}` : t.region === 'anywhere' ? 'worldwide' : 'in the US'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
+                                  I searched for “{t.offering ?? t.q}” {t.place ? `in ${t.place}` : 'worldwide'} but found nothing published in the last {MAX_AGE_DAYS} days ({RFP_MAX_AGE_DAYS} for RFPs).
                                   {t.place ? ' Try different words, or a wider area such as the whole country.' : t.region === 'anywhere' ? ' Try a more specific product or different words.' : ' Try a more specific product, or say “anywhere” to search outside the US.'}
                                 </p>
                               )}
