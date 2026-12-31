@@ -536,11 +536,11 @@ function bigDealSearches(offering: string, place = '') {
 }
 
 /** Landing page search: biggest deals first. Returns null if the search service fails. */
-async function findBigDeals(query: string) {
+async function findBigDeals(query: string, place = '') {
   const exaKey = process.env.EXA_API_KEY?.trim() || "";
   if (!exaKey) return null;
   const now = Date.now();
-  const found = await Promise.all(bigDealSearches(query).map(async (search) => {
+  const found = await Promise.all(bigDealSearches(query, place).map(async (search) => {
     try {
       const res = await fetch("https://api.exa.ai/search", {
         method: "POST",
@@ -568,7 +568,7 @@ async function findBigDeals(query: string) {
     const published = freshPublishedDate(r.publishedDate, looksLikeRfp(r.title, r.text, r.url), now);
     if (published && /^https:\/\//i.test(r.url ?? "")) fresh.set(r.url, published);
   }
-  const plain = await plainSummaries(exaKey, [...fresh.keys()], query);
+  const plain = await plainSummaries(exaKey, [...fresh.keys()], query, place);
   if (!plain) return null;
   return [...plain].filter(([url]) => fresh.has(url))
     .map(([url, p]) => ({ ...p, published: fresh.get(url)!, time: stampFor(fresh.get(url)!, now) }))
@@ -589,10 +589,11 @@ const FIELDS = {
   is_rfp: { type: 'boolean', description: 'True if this is a formal request for proposals, quotes or tenders.' },
   budget_usd: { type: 'number', description: 'The total budget stated on the page, converted to US dollars. 0 if none is stated. Never estimate.' },
   closing_date: { type: 'string', description: 'The closing date as YYYY-MM-DD if stated, otherwise an empty string.' },
+  in_place: { type: 'string', enum: ['yes', 'no', 'unclear'], description: 'Is the buyer or the work in the requested location? Answer unclear if no location was requested or the page does not say.' },
   extra: { type: 'string', description: 'One short sentence giving the budget or deadline, only if the page states it. Otherwise an empty string.' },
 };
 
-async function plainSummaries(exaKey: string, urls: string[], offering: string): Promise<Map<string, Plain & { location: string }> | null> {
+async function plainSummaries(exaKey: string, urls: string[], offering: string, place = ''): Promise<Map<string, Plain & { location: string }> | null> {
   const out = new Map<string, Plain & { location: string }>();
   if (!urls.length) return out;
   try {
@@ -603,7 +604,7 @@ async function plainSummaries(exaKey: string, urls: string[], offering: string):
       body: JSON.stringify({
         urls,
         summary: {
-          query: `Is this a buyer who needs "${offering}"? Describe what they need in simple, everyday English. Use only facts on the page.`,
+          query: `Is this a buyer who needs "${offering}"? Describe what they need in simple, everyday English. Use only facts on the page.${place ? ` Requested location: ${place}.` : ''}`,
           schema: { type: 'object', properties: FIELDS, required: Object.keys(FIELDS) },
         },
       }),
@@ -615,6 +616,7 @@ async function plainSummaries(exaKey: string, urls: string[], offering: string):
         const f = JSON.parse(r.summary);
         const line = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
         if (f.is_buyer !== true || !line(f.need)) continue;
+        if (place && f.in_place === 'no') continue;          // clearly somewhere else
         const location = line(f.location);
         const budget = Number(f.budget_usd) || 0;
         const closes = Date.parse(line(f.closing_date));
@@ -1688,7 +1690,7 @@ async function startServer() {
     }
 
     try {
-      const found = await findBigDeals(query);
+      const found = await findBigDeals(query, String(req.query.place ?? '').replace(/[^\p{L}\s,.'-]/gu, '').trim().slice(0, 60));
       if (!found) return res.json({ busy: true });
       // Only count searches that actually worked.
       landingUsage.set(visitor, used + 1);
@@ -2413,429 +2415,4 @@ async function startServer() {
     </div>
 
     <div class="bg-orange-50/50 border border-orange-100/50 rounded-2xl p-4 text-center">
-      <p class="text-xs text-gray-600 font-semibold leading-relaxed">
-        <strong>${client.clientName}</strong> is requesting permission to access your Signalmerge active lead hunting & trade signal tools.
-      </p>
-    </div>
-
-    <form method="POST" action="/oauth/authorize" class="space-y-4">
-      <input type="hidden" name="client_id" value="${client_id}">
-      <input type="hidden" name="redirect_uri" value="${redirect_uri}">
-      <input type="hidden" name="state" value="${state || ""}">
-      <input type="hidden" name="scope" value="${scope || ""}">
-
-      <div class="space-y-1">
-        <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400">Signalmerge Email Address</label>
-        <input 
-          type="email" 
-          name="email" 
-          required 
-          placeholder="yourname@domain.com"
-          class="w-full bg-gray-50 border border-gray-100 focus:border-orange-500 focus:bg-white rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition-all"
-        >
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400">Account Password</label>
-        <input 
-          type="password" 
-          name="password" 
-          required 
-          placeholder="••••••••"
-          class="w-full bg-gray-50 border border-gray-100 focus:border-orange-500 focus:bg-white rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition-all"
-        >
-      </div>
-
-      <button 
-        type="submit" 
-        class="w-full bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-extrabold text-xs uppercase tracking-wider py-4 rounded-xl shadow-lg shadow-orange-500/10 transition-all hover:shadow-lg"
-      >
-        Approve & Connect
-      </button>
-    </form>
-
-    <div class="text-center pt-2 border-t border-gray-100">
-      <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wide">Secure connection. Your credentials are never shared.</p>
-    </div>
-  </div>
-</body>
-</html>
-    `;
-    res.send(html);
-  });
-
-  // 4. Authorization Code Submit (POST)
-  app.post("/oauth/authorize", express.urlencoded({ extended: true }), async (req, res) => {
-    applyRobustCors(req, res);
-    const { client_id, redirect_uri, state, scope, email, password } = req.body;
-
-    if (!client_id || !redirect_uri) {
-      return res.status(400).send("Missing client_id or redirect_uri parameters");
-    }
-
-    const client = (await getOAuthClient(client_id as string)) || { clientName: "Claude Client" };
-    const cleanEmail = email ? email.trim().toLowerCase() : "";
-    const cleanPassword = password ? password.trim() : "";
-
-    // Validate against real Supabase Auth accounts (same accounts as the website).
-    const authedUser = cleanEmail && cleanPassword
-      ? await verifySupabaseCredentials(cleanEmail, cleanPassword)
-      : null;
-
-    const isValid = !!authedUser;
-
-    if (isValid && authedUser) {
-      // Ensure a profiles row exists so paid-status checks downstream work.
-      await getOrCreateProfile(authedUser.id, authedUser.email);
-    }
-
-    if (!isValid) {
-      const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Connect Signalmerge to Claude</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap">
-  <style>
-    body { font-family: 'Inter', sans-serif; }
-    h1, h2 { font-family: 'Space Grotesk', sans-serif; }
-  </style>
-</head>
-<body class="bg-gray-50 min-h-screen flex flex-col justify-center items-center p-4">
-  <div class="w-full max-w-md bg-white border border-orange-100 rounded-[2rem] shadow-xl shadow-orange-500/5 p-8 space-y-6 relative overflow-hidden">
-    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-orange-500 to-amber-500"></div>
-
-    <div class="text-center space-y-3">
-      <div class="w-14 h-14 bg-orange-500 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-orange-500/20">
-        <svg class="w-7 h-7 text-white fill-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-        </svg>
-      </div>
-      <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Connect with Claude</h2>
-      <p class="text-xs text-gray-400 font-bold uppercase tracking-widest">Signalmerge OAuth Gateway</p>
-    </div>
-
-    <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 flex items-start gap-2.5 text-xs font-semibold">
-      <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-      </svg>
-      <div>
-        <span class="font-bold block text-red-950 mb-0.5">Authorization Failed</span>
-        Invalid email address or account password. Please try again or connect using your premium details.
-      </div>
-    </div>
-
-    <form method="POST" action="/oauth/authorize" class="space-y-4">
-      <input type="hidden" name="client_id" value="${client_id}">
-      <input type="hidden" name="redirect_uri" value="${redirect_uri}">
-      <input type="hidden" name="state" value="${state || ""}">
-      <input type="hidden" name="scope" value="${scope || ""}">
-
-      <div class="space-y-1">
-        <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400">Signalmerge Email Address</label>
-        <input 
-          type="email" 
-          name="email" 
-          value="${email || ""}"
-          required 
-          placeholder="yourname@domain.com"
-          class="w-full bg-gray-50 border border-gray-100 focus:border-orange-500 focus:bg-white rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition-all"
-        >
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400">Account Password</label>
-        <input 
-          type="password" 
-          name="password" 
-          required 
-          placeholder="••••••••"
-          class="w-full bg-gray-50 border border-gray-100 focus:border-orange-500 focus:bg-white rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition-all"
-        >
-      </div>
-
-      <button 
-        type="submit" 
-        class="w-full bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-extrabold text-xs uppercase tracking-wider py-4 rounded-xl shadow-lg shadow-orange-500/10 transition-all hover:shadow-lg"
-      >
-        Approve & Connect
-      </button>
-    </form>
-
-    <div class="text-center pt-2 border-t border-gray-100">
-      <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wide">Secure connection. Your credentials are never shared.</p>
-    </div>
-  </div>
-</body>
-</html>
-      `;
-      return res.send(html);
-    }
-
-    const code = "code_" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    await saveAuthCode({
-      code,
-      clientId: client_id as string,
-      redirectUri: redirect_uri as string,
-      userId: cleanEmail,
-      expiresAt: Date.now() + 5 * 60 * 1000
-    });
-
-    console.log(`[OAuth] Generated authorization code for: ${cleanEmail}`);
-
-    const redirectUrl = new URL(redirect_uri as string);
-    redirectUrl.searchParams.set("code", code);
-    if (state) {
-      redirectUrl.searchParams.set("state", state as string);
-    }
-
-    res.redirect(redirectUrl.toString());
-  });
-
-  // 5. Token Exchange (POST)
-  app.post("/oauth/token", async (req, res) => {
-    applyRobustCors(req, res);
-    
-    const { grant_type, code, redirect_uri, client_id, client_secret } = req.body || {};
-    
-    let reqClientId = client_id;
-    let reqClientSecret = client_secret;
-
-    if (req.headers.authorization && req.headers.authorization.startsWith("Basic ")) {
-      try {
-        const credentials = Buffer.from(req.headers.authorization.substring(6), "base64").toString("ascii");
-        const parts = credentials.split(":");
-        reqClientId = parts[0];
-        reqClientSecret = parts[1];
-      } catch (e) {}
-    }
-
-    if (grant_type !== "authorization_code") {
-      return res.status(400).json({ error: "unsupported_grant_type", error_description: "Only authorization_code grant type is supported." });
-    }
-
-    if (!code) {
-      return res.status(400).json({ error: "invalid_request", error_description: "Missing code parameter." });
-    }
-
-    const authSession = await getAndDeleteAuthCode(code);
-    if (!authSession) {
-      return res.status(400).json({ error: "invalid_grant", error_description: "Authorization code not found or invalid." });
-    }
-
-    if (Date.now() > authSession.expiresAt) {
-      return res.status(400).json({ error: "invalid_grant", error_description: "Authorization code has expired." });
-    }
-
-    const token = "token_" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    await saveAccessToken({
-      token,
-      clientId: authSession.clientId,
-      userId: authSession.userId,
-      expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000
-    });
-
-    console.log(`[OAuth] Issued access token for user: ${authSession.userId}`);
-
-    res.json({
-      access_token: token,
-      token_type: "Bearer",
-      expires_in: 31536000
-    });
-  });
-
-  // Subclass official SSEServerTransport to inject CORS and keep-alive buffering bypass
-  class RobustSSEServerTransport extends SSEServerTransport {
-    private localRes: any;
-    private localEndpoint: string;
-
-    constructor(endpoint: string, res: any) {
-      super(endpoint, res);
-      this.localRes = res;
-      this.localEndpoint = endpoint;
-    }
-
-    override async start(): Promise<void> {
-      if ((this as any)._sseResponse) {
-        throw new Error("RobustSSEServerTransport already started!");
-      }
-
-      const req = this.localRes.req;
-      const origin = req?.headers.origin || "*";
-
-      this.localRes.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform, private",
-        "Connection": "keep-alive",
-        "X-Accel-Buffering": "no",
-        "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-mcp-protocol-version, x-mcp-sdk-version, x-mcp-sdk-name, *",
-        "Access-Control-Expose-Headers": "*"
-      });
-
-      if (origin !== "*") {
-        this.localRes.setHeader("Access-Control-Allow-Credentials", "true");
-      }
-
-      // Reconstruct the absolute URL with sessionId
-      const endpointUrl = new URL(this.localEndpoint);
-      endpointUrl.searchParams.set("sessionId", (this as any)._sessionId);
-      const absoluteUrlWithSession = endpointUrl.toString();
-
-      console.log(`[RobustSSEServerTransport] Writing absolute endpoint event: ${absoluteUrlWithSession}`);
-      this.localRes.write(`event: endpoint\ndata: ${absoluteUrlWithSession}\n\n`);
-
-      (this as any)._sseResponse = this.localRes;
-
-      this.localRes.on("close", () => {
-        (this as any)._sseResponse = undefined;
-        this.onclose?.();
-      });
-
-      if (typeof this.localRes.flush === "function") {
-        this.localRes.flush();
-      }
-      if (typeof this.localRes.flushHeaders === "function") {
-        this.localRes.flushHeaders();
-      }
-    }
-  }
-
-  app.get("/sse", async (req, res) => {
-    applyRobustCors(req, res);
-    
-    console.log("[MCP Server] New client requesting SSE connection...");
-
-    // Token checking for SSE stream request
-    let token = "";
-    if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
-      token = req.headers.authorization.substring(7);
-    } else if (req.query.access_token) {
-      token = req.query.access_token as string;
-    } else if (req.query.token) {
-      token = req.query.token as string;
-    }
-
-    let authUser = "";
-    if (token) {
-      const session = await getAccessToken(token);
-      if (session && Date.now() <= session.expiresAt) {
-        authUser = session.userId;
-      }
-    }
-    
-    const messagesUrl = `${getPublicBaseUrl(req)}/messages`;
-    console.log(`[MCP Server] Registering SSE transport with absolute messages endpoint: ${messagesUrl}`);
-
-    const transport = new RobustSSEServerTransport(messagesUrl, res);
-    if (authUser) {
-      (transport as any).userEmail = authUser;
-      console.log(`[MCP Server] Session ${transport.sessionId} authorized for user: ${authUser}`);
-    }
-
-    mcpTransports[transport.sessionId] = transport;
-
-    // Each connection gets its own Server instance — required by the SDK,
-    // since Server.connect() can only be called once per instance.
-    const sessionMcpServer = createMcpServer();
-    mcpServersBySession[transport.sessionId] = sessionMcpServer;
-
-    // Standard SSE 15-second keepalive interval to prevent Cloud Run/proxy idling timeouts
-    const keepAliveInterval = setInterval(() => {
-      if (!res.destroyed) {
-        res.write(": keep-alive\n\n");
-        if (typeof (res as any).flush === "function") {
-          (res as any).flush();
-        }
-      }
-    }, 15000);
-
-    res.on("close", () => {
-      clearInterval(keepAliveInterval);
-      console.log(`[MCP Server] Connection closed for session ${transport.sessionId}`);
-      delete mcpTransports[transport.sessionId];
-      const closingServer = mcpServersBySession[transport.sessionId];
-      delete mcpServersBySession[transport.sessionId];
-      if (closingServer) {
-        closingServer.close().catch((err: any) => {
-          console.warn(`[MCP Server] Error closing session ${transport.sessionId}:`, err?.message || err);
-        });
-      }
-    });
-
-    await sessionMcpServer.connect(transport);
-    console.log(`[MCP Server] Session ${transport.sessionId} successfully connected over SSE.`);
-  });
-
-  app.post("/messages", async (req, res) => {
-    applyRobustCors(req, res);
-    
-    const sessionId = req.query.sessionId as string;
-    const transport = mcpTransports[sessionId];
-    if (transport) {
-      let token = "";
-      if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
-        token = req.headers.authorization.substring(7);
-      } else if (req.query.access_token) {
-        token = req.query.access_token as string;
-      } else if (req.query.token) {
-        token = req.query.token as string;
-      }
-      
-      let userEmail = "";
-      if (token) {
-        const session = await getAccessToken(token);
-        if (session && Date.now() <= session.expiresAt) {
-          userEmail = session.userId;
-        }
-      }
-      
-      // Bind to synchronous execution context
-      currentRequestContextUser = userEmail || (transport as any).userEmail || null;
-      
-      try {
-        await transport.handlePostMessage(req, res, req.body);
-      } finally {
-        currentRequestContextUser = null;
-      }
-    } else {
-      res.status(400).send("No transport found for sessionId");
-    }
-  });
-
-  // Vite integration
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (req, res, next) => {
-      // Guard to prevent unhandled API, OAuth, or .well-known routes from falling back to index.html HTML
-      const urlPath = req.path;
-      if (
-        urlPath.startsWith("/api/") || 
-        urlPath.startsWith("/oauth/") || 
-        urlPath.startsWith("/.well-known/") || 
-        urlPath === "/sse" || 
-        urlPath === "/messages"
-      ) {
-        return res.status(404).json({ error: "Not Found", message: `The endpoint ${urlPath} does not exist on this server.` });
-      }
-      res.sendFile(path.join(distPath, "index.html"));
-    });
-  }
-
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[Server] Core engine running on http://localhost:${PORT}`);
-  });
-}
-
-startServer();
+      <p class="text-xs text-gray-60
