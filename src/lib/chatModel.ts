@@ -44,7 +44,9 @@ const LEAD_INS: RegExp[] = [
 const TRAILING = /(?:[\s,.;:!?-]+(?:please|thanks|thank you|asap|instead))*[\s,.;:!?-]*$/i;
 
 const ANYWHERE = /\b(worldwide|world wide|anywhere( in the world)?|global(ly)?|international(ly)?|any country|outside (of )?(the )?(us|usa|states))\b/gi;
-const US_ONLY = /\b(usa|u\.s\.a?\.?|united states|america|american|us only|in the us)\b/gi;
+// The whole phrase is matched, with any "in" or "the" before it. "South America" and the like are left alone.
+const US_ONLY = /(?:\b(?:in|from|within|across)\s+)?(?:\bthe\s+)?(?<!\b(?:south|north|latin|central)\s)(?:\bunited states(?:\s+of\s+america)?\b|\busa\b|\bu\.s\.a?\.?(?!\w)|\bamerican?\b|\bus only\b|(?<=\b(?:in|from)\s(?:the\s)?)us\b)/i;
+export const namesUS = (text: string) => US_ONLY.test(text);
 
 const wordsOf = (s: string) => s.split(/\s+/).filter(Boolean);
 const contentTokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !STOP.has(t));
@@ -110,6 +112,25 @@ const COUNTRIES = new Set(['south africa', 'namibia', 'botswana', 'zimbabwe', 'z
 
 const titleCase = (s: string) => s.replace(/\b\p{L}[\p{L}'’-]*/gu, (w) => (w.length <= 3 && /^(uk|uae|usa|kzn)$/i.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()));
 
+// Every country, taken from the browser's own list, so none is left out.
+const ALL_COUNTRIES: string[] = (() => {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const out = new Set<string>(['usa', 'uk', 'uae', 'england', 'scotland', 'wales', 'ivory coast', 'swaziland', 'holland', 'czech republic', 'turkey', 'burma', 'congo', 'bosnia', 'trinidad']);
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (const a of A) for (const b of A) {
+    let n: string | undefined;
+    try { n = names.of(a + b); } catch { continue; }
+    if (!n || n === a + b || /unknown|pseudo/i.test(n)) continue;
+    out.add(n.toLowerCase().replace(/\s*\(.*?\)/g, '').replace(/&/g, 'and').replace(/^st\./, 'saint').trim());
+  }
+  return [...out];
+})();
+ALL_COUNTRIES.forEach((c) => { KNOWN_PLACES.add(c); COUNTRIES.add(c); });
+// These are also everyday product words ("china plates", "jersey printing"), so they need "in" before them.
+const ALSO_A_WORD = new Set(['china', 'turkey', 'jersey', 'chad', 'jordan', 'georgia', 'guinea', 'isle of man', 'congo', 'trinidad', 'holland', 'wales', 'mali', 'niger']);
+const BARE_COUNTRIES = ALL_COUNTRIES.filter((c) => !ALSO_A_WORD.has(c)).sort((a, b) => b.length - a.length);
+const BARE_COUNTRY = new RegExp(`(?<![\\p{L}-])(${BARE_COUNTRIES.join('|')})(?![\\p{L}-])`, 'iu');
+
 /** How many leading words form a known place (longest match, up to 3 words). */
 function knownRun(ws: string[]): number {
   for (let n = Math.min(3, ws.length); n >= 1; n--) if (KNOWN_PLACES.has(ws.slice(0, n).join(' ').toLowerCase())) return n;
@@ -146,15 +167,21 @@ export function extractPlace(text: string): { place?: string; rest: string } {
       for (const w of take) { if (/^\p{Lu}/u.test(w)) caps.push(w); else break; }
       used = caps.length; place = caps.join(' ');
     }
+    // "plumbers in hluhluwe": an unknown town in small letters, at the end of the message.
+    if (!place && prep === 'in' && i + 1 + take.length === words.length && take.length <= 2) { used = take.length; place = titleCase(take.join(' ')); }
     if (!place) continue;
     const rest = [...words.slice(0, i), ...words.slice(i + 1 + used)].join(' ');
     return { place, rest };
   }
+  // A country typed on its own: "legal services Japan".
+  const bare = text.match(BARE_COUNTRY);
+  if (bare) return { place: titleCase(bare[1]), rest: text.replace(bare[0], ' ').replace(/\s+/g, ' ').trim() };
   return { rest: text };
 }
 
 /** "web agency", "we are an accounting firm" -> what a buyer would search for. */
 const SERVICE_SYNONYMS: Array<[RegExp, string]> = [
+  [/^(legal|law|lawyers?|attorneys?|law firm)$/i, 'legal services'],
   [/\b(web|website|web design|web development)\s*(agency|agencies|studio|company|freelancer|developer|designer|designers|developers|firm)\b|\bweb\s*design(ers?|ing)?\b|\bwebsite\s*(design|development|building|builder)\b|\bweb\s*development\b/i, 'website design and development'],
   [/\b(digital|online)?\s*marketing\s*(agency|agencies|consultant|consultancy|firm|studio)\b|\bdigital marketing\b/i, 'digital marketing services'],
   [/\bseo\b/i, 'SEO services'],
@@ -180,12 +207,12 @@ export function understandByRules(message: string, history: Past[] = []): Unders
   let text = message.trim();
 
   // Region words are consumed here, so they steer the search instead of polluting the phrase.
-  let region: Region = last?.region ?? 'us';
+  let region: Region = last?.region ?? 'anywhere';
   let sawAnywhere = false;
   if (ANYWHERE.test(text)) { region = 'anywhere'; sawAnywhere = true; text = text.replace(ANYWHERE, ' '); }
   ANYWHERE.lastIndex = 0;
-  if (US_ONLY.test(text)) { region = 'us'; text = text.replace(US_ONLY, ' '); }
-  US_ONLY.lastIndex = 0;
+  const saidUS = namesUS(text);
+  if (saidUS) text = text.replace(new RegExp(US_ONLY.source, 'gi'), ' ').trim();
 
   const asked = message.trim();
   if (HELP_Q.test(asked) && wordsOf(asked).length <= 6) return { offering: '', region, clarify: CLARIFY_HELP, by: 'rules' };
@@ -209,7 +236,7 @@ export function understandByRules(message: string, history: Past[] = []): Unders
   else if (mode === 'new' && wordsOf(text).length > 8) text = extractSellPhrase(text) ?? text;
 
   // A place from this message, or the one they already chose (when they are answering me or narrowing the last search).
-  let place = found.place;
+  let place = found.place ?? (saidUS ? 'United States' : undefined);
   if (!place && !sawAnywhere && last?.place && (answering || mode !== 'new')) place = last.place;
   if (place) region = 'anywhere';
 
