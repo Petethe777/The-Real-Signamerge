@@ -175,9 +175,7 @@ export function LiveSearchPanel({
 
         <div className="sm-ls-foot">
           <p>
-            {gate
-              ? <><strong>Sign up to keep searching.</strong> You get 5 searches a day, and any credit pack unlocks source links, names and contact details.</>
-              : <>Sign up for 5 searches a day. Any credit pack unlocks source links, names and contact details.</>}
+            <strong>Only signed-up users can see contact details.</strong> Sign up free to see contacts for up to 3 large private deals. Credit packs unlock more.
           </p>
           <button
             type="button"
