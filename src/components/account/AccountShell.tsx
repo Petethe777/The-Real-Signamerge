@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Zap } from 'lucide-react';
+import { Footer } from '@/components/Footer';
+import { TermsModal } from '@/components/TermsModal';
 import { CreditsPopupHost } from './CreditsPopup';
 import '../landing/landing.css';
 import './account.css';
@@ -15,6 +17,7 @@ interface AccountShellProps {
 
 /** Shared page frame for the contact sales and login pages. Reuses the landing page look. */
 export function AccountShell({ children, navAction, wide }: AccountShellProps) {
+  const [termsOpen, setTermsOpen] = useState(false);
   return (
     <div className="sm-landing sm-account">
       <header className="sm-nav">
@@ -29,6 +32,8 @@ export function AccountShell({ children, navAction, wide }: AccountShellProps) {
         </div>
       </header>
       <main className={`sm-account-main${wide ? ' sm-account-main--wide' : ''}`}>{children}</main>
+      <Footer onTermsClick={() => setTermsOpen(true)} />
+      <TermsModal isOpen={termsOpen} onClose={() => setTermsOpen(false)} />
       <CreditsPopupHost />   {/* opens when any "Buy credits" button calls openCreditsPopup() */}
     </div>
   );
